@@ -46,7 +46,7 @@ app.on('before-quit', () => { cast.stop().catch(() => {}); integ.dcStop().catch(
 /* Speakers on the network */
 ipcMain.handle('cast-discover', () => cast.discover());
 /* Spotify, Discord, Last.fm */
-for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble'])
+for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble'])
   ipcMain.handle('integ-' + n, (_e, ...a) => integ[n](...a));
 ipcMain.handle('cast-select', (_e, id) => cast.select(id));
 ipcMain.handle('cast-load', (_e, m) => cast.load(m));

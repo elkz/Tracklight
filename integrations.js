@@ -114,6 +114,24 @@ async function spPlaylist(ref) {
   return { name: meta.name || 'Spotify playlist', items };
 }
 
+/* Public playlist preview: no sign-in, first 100 songs, no album names */
+const SP_EMBED = process.env.TL_SP_EMBED || 'https://open.spotify.com/embed/playlist/';
+async function spEmbed(ref) {
+  const m = /playlist[/:]([A-Za-z0-9]+)/.exec(String(ref)) || /^([A-Za-z0-9]{22})$/.exec(String(ref).trim());
+  if (!m) throw new Error('Paste a Spotify playlist link, like https://open.spotify.com/playlist/…');
+  const r = await net.fetch(SP_EMBED + m[1], { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', 'Accept-Language': 'en-GB,en' } });
+  if (r.status === 404) throw new Error('Spotify could not find that playlist. Check the link, and that the playlist is public.');
+  if (!r.ok) throw new Error(`Spotify replied ${r.status}. Try again, or use the CSV import.`);
+  const html = await r.text();
+  const nd = /<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(html);
+  if (!nd) throw new Error("Spotify's playlist preview didn't load. Make sure the playlist is public, or use the CSV import.");
+  let ent = null;
+  (function find(o, d) { if (ent || !o || typeof o !== 'object' || d > 12) return; if (Array.isArray(o.trackList)) { ent = o; return; } for (const v of Object.values(o)) find(v, d + 1); })(JSON.parse(nd[1]), 0);
+  if (!ent || !ent.trackList.length) throw new Error('That playlist looks empty, or it is private. Private playlists need Spotify sign-in or the CSV import.');
+  const items = ent.trackList.filter(t => t && t.title).map(t => ({ t: t.title, a: [String(t.subtitle || '').replace(/\u00a0/g, ' ').trim()].filter(Boolean), al: '', d: Math.round((t.duration || 0) / 1000) }));
+  return { name: ent.name || ent.title || 'Spotify playlist', items, partial: items.length >= 100 };
+}
+
 /* ---------- cover URLs for Discord (it needs a web address, not a file) ---------- */
 const DZ = process.env.TL_DZ || 'https://api.deezer.com';
 const covers = new Map();
@@ -236,4 +254,4 @@ async function lfFlush() {
 }
 setInterval(() => lfFlush().catch(() => {}), 10 * 60 * 1000);
 
-module.exports = { spLogin, spLogout, spStatus, spPlaylists, spPlaylist, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble };
+module.exports = { spLogin, spLogout, spStatus, spPlaylists, spPlaylist, spEmbed, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble };

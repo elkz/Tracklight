@@ -17,7 +17,7 @@ contextBridge.exposeInMainWorld('tracklight', {
     install: () => ipcRenderer.invoke('update-install'),
     onStatus: cb => ipcRenderer.on('update-status', (_e, d) => cb(d))
   },
-  integ: Object.fromEntries(['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble']
+  integ: Object.fromEntries(['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble']
     .map(n => [n, (...a) => ipcRenderer.invoke('integ-' + n, ...a)])),
   dzTracks: q => ipcRenderer.invoke('dz-tracks', q),
   mbTracks: id => ipcRenderer.invoke('mb-tracks', id),
