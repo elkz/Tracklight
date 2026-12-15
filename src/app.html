@@ -727,19 +727,19 @@ function trackStarted(t){if(!t)return;logListen();Object.assign(LT,{t,key:t.key,
 setInterval(()=>{const now=Date.now(),dt=LT.last?(now-LT.last)/1000:0;LT.last=now;const t=cur();if(!t||t.key!==LT.key||!isPlaying())return;LT.listened+=Math.min(dt,5);
  const d=t.duration||curDur();if(!LT.done&&d>30&&LT.listened>=Math.min(d/2,240)){LT.done=true;if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfScrobble({...meta(t),timestamp:LT.started}).catch(()=>{})}},1000);
 let presSig='';
-function presence(){if(!NATIVE||!NATIVE.integ)return;const t=cur(),on=S.dcOn&&S.dcId;const playing=!!t&&isPlaying();
+const DISCORD_APP='1582223173464621151';const dcOn=()=>S.dcOn!==false;
+function presence(){if(!NATIVE||!NATIVE.integ)return;const t=cur(),on=dcOn();const playing=!!t&&isPlaying();
  const sig=on&&t&&playing?`${t.key}|${Math.round(Date.now()/1000-curTime())}`:'off';if(sig===presSig)return;
  if(sig!=='off'&&presSig!=='off'&&presSig.split('|')[0]===t.key&&Math.abs(+presSig.split('|')[1]-+sig.split('|')[1])<3)return;presSig=sig;
  NATIVE.integ.dcSet(sig==='off'?null:{...meta(t),position:curTime(),playing:true}).catch(()=>{})}
-if(NATIVE&&NATIVE.integ&&S.dcOn&&S.dcId)NATIVE.integ.dcConfig(S.dcId).catch(()=>{});
+if(NATIVE&&NATIVE.integ&&dcOn())NATIVE.integ.dcConfig(DISCORD_APP).catch(()=>{});
 
 function accountPanels(){return`<div class="panel"><h3>Spotify</h3><div id="spst" class="note" style="margin:0 0 12px">Checking…</div>
   <form id="spf"><div class="field"><label for="spc">Client ID</label><input id="spc" value="${esc(S.spClient||'')}" placeholder="From your app at developer.spotify.com/dashboard" autocomplete="off"></div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="spgo">Sign in with Spotify</button><button type="button" class="btn" id="spout" hidden>Sign out</button><button type="button" class="btn" data-act="import">${I('dl')} Import a playlist</button></div></form>
   <details style="margin-top:14px" class="note"><summary style="cursor:pointer">How to get a Client ID</summary><p>1. Go to developer.spotify.com/dashboard and sign in (the account needs Spotify Premium).<br>2. Create app: any name, Redirect URI <b style="color:#fff;user-select:all">http://127.0.0.1:43117/callback</b>, tick Web API.<br>3. Copy its Client ID here and sign in. No secret is needed.<br>No Premium? Import with a CSV file from exportify.app instead.</p></details></div>
- <div class="panel"><h3>Discord</h3><label class="chk"><input type="checkbox" id="dcon" ${S.dcOn?'checked':''}> Show what I’m listening to on Discord</label>
-  <div class="field"><label for="dcid">Application ID</label><input id="dcid" value="${esc(S.dcId||'')}" placeholder="From discord.com/developers/applications" inputmode="numeric" autocomplete="off"></div>
-  <details class="note"><summary style="cursor:pointer">How to get an Application ID</summary><p>Create an application called Tracklight at discord.com/developers/applications and copy its Application ID. Discord shows “Listening to Tracklight” with the song, artist, cover and a progress bar. The Discord desktop app must be running.</p></details></div>
+ <div class="panel"><h3>Discord</h3><label class="chk" style="margin:0"><input type="checkbox" id="dcon" ${dcOn()?'checked':''}> Show what I’m listening to on Discord</label>
+  <p class="note" style="margin:8px 0 0">Shows “Listening to Tracklight” with the song, artist, cover and a progress bar, while the Discord desktop app is running. It clears when you pause.</p></div>
  <div class="panel"><h3>Last.fm</h3><div id="lfst" class="note" style="margin:0 0 12px">Checking…</div>
   <form id="lff"><div id="lfkeys"><div class="field"><label for="lfk">API key</label><input id="lfk" autocomplete="off"></div><div class="field"><label for="lfs">Shared secret</label><input id="lfs" type="password" autocomplete="off"></div></div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="lfgo">Connect Last.fm</button><button type="button" class="btn" id="lfdone" hidden>Finish</button><button type="button" class="btn" id="lfout" hidden>Disconnect</button></div></form>
@@ -749,8 +749,7 @@ async function wireAccounts(){if(!$('#spf'))return;
  spRender(await NATIVE.integ.spStatus());
  $('#spf').onsubmit=async e=>{e.preventDefault();S.spClient=$('#spc').value.trim();saveS();$('#spst').textContent='Finish signing in in your browser…';try{spRender(await NATIVE.integ.spLogin(S.spClient));toast('Signed in to Spotify')}catch(err){$('#spst').textContent=ipcMsg(err)}};
  $('#spout').onclick=async()=>spRender(await NATIVE.integ.spLogout());
- const dc=()=>{S.dcOn=$('#dcon').checked;S.dcId=$('#dcid').value.trim();saveS();presSig='';NATIVE.integ.dcConfig(S.dcOn?S.dcId:'').then(()=>presence()).catch(()=>{})};
- $('#dcon').onchange=dc;$('#dcid').onchange=dc;
+ $('#dcon').onchange=()=>{S.dcOn=$('#dcon').checked;saveS();presSig='';NATIVE.integ.dcConfig(S.dcOn?DISCORD_APP:'').then(()=>presence()).catch(()=>{})};
  let token='';const lfRender=st=>{$('#lfst').textContent=st.connected?`Scrobbling as ${st.user}${st.queued?` • ${st.queued} waiting to send`:''}.`:'Not connected.';$('#lfkeys').hidden=st.connected;$('#lfgo').hidden=st.connected;$('#lfout').hidden=!st.connected;$('#lfhelp').hidden=st.connected;$('#lfdone').hidden=true;S.lfOn=!!st.connected;saveS()};
  lfRender(await NATIVE.integ.lfStatus());
  $('#lff').onsubmit=async e=>{e.preventDefault();try{token=(await NATIVE.integ.lfStart($('#lfk').value,$('#lfs').value)).token;$('#lfst').textContent='Approve Tracklight on the Last.fm page that opened in your browser, then press Finish.';$('#lfdone').hidden=false}catch(err){$('#lfst').textContent=ipcMsg(err)}};

@@ -182,7 +182,7 @@ function dcSet(a) {
       type: 2, // Listening to …
       status_display_type: 2, // show the song title in the member list
       details: dcLen(w.title), state: dcLen(w.artist),
-      largeImageKey: img || undefined, largeImageText: w.album ? dcLen(w.album) : undefined,
+      largeImageKey: img || 'tracklight', // falls back to the app's own art asset largeImageText: w.album ? dcLen(w.album) : undefined,
       startTimestamp: Math.round(start), endTimestamp: w.duration ? Math.round(start + w.duration * 1000) : undefined
     });
   }).catch(() => {});

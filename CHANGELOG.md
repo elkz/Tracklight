@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.4
+- Discord Rich Presence works for everyone with no setup: Tracklight's own Discord application is built in, and it is on by default (turn it off in Settings)
+
 ## 1.0.3
 - Paste a Spotify playlist link without signing in: public playlists import up to their first 100 songs (sign in for longer or private playlists). Tracklight finds each missing song's album before asking Lidarr.
 - The Wrapped card only appears once you have some listening to show
