@@ -134,17 +134,34 @@ async function spEmbed(ref) {
 
 /* ---------- cover URLs for Discord (it needs a web address, not a file) ---------- */
 const DZ = process.env.TL_DZ || 'https://api.deezer.com';
+const ITUNES = process.env.TL_ITUNES || 'https://itunes.apple.com';
 const covers = new Map();
-async function coverUrl(artist, album) {
-  const k = norm(artist) + '|' + norm(album);
+const jget = async u => { try { const r = await net.fetch(u); return r.ok ? await r.json() : null; } catch { return null; } };
+const https = u => (u && /^https:\/\//.test(u) && u.length < 250) ? u : '';
+async function coverUrl(artist, album, title) {
+  const k = norm(artist) + '|' + norm(album || title);
   if (covers.has(k)) return covers.get(k);
+  const A = norm(artist), B = norm(album), T = norm(title);
+  const pickAlb = list => (list || []).find(d => norm(d.title) === B && norm(d.artist && d.artist.name) === A) || (list || []).find(d => norm(d.title) === B) || (list || []).find(d => B && norm(d.title).startsWith(B) && norm(d.artist && d.artist.name) === A);
   let url = '';
-  try {
-    const r = await net.fetch(`${DZ}/search/album?q=${encodeURIComponent(`artist:"${artist}" album:"${album}"`)}`);
-    const j = await r.json();
-    const hit = (j.data || []).find(d => norm(d.title) === norm(album)) || (j.data || [])[0];
-    url = (hit && (hit.cover_big || hit.cover_xl)) || '';
-  } catch {}
+  if (album) {
+    let j = await jget(`${DZ}/search/album?q=${encodeURIComponent(`artist:"${artist}" album:"${album}"`)}`);
+    let hit = pickAlb(j && j.data);
+    if (!hit) { j = await jget(`${DZ}/search/album?q=${encodeURIComponent(`${artist} ${album}`)}`); hit = pickAlb(j && j.data); }
+    url = https(hit && (hit.cover_big || hit.cover_xl));
+  }
+  if (!url && title) {
+    const j = await jget(`${DZ}/search/track?q=${encodeURIComponent(`artist:"${artist}" track:"${title}"`)}`);
+    const list = (j && j.data) || [];
+    const hit = list.find(d => norm(d.album && d.album.title) === B) || list.find(d => norm(d.title) === T && norm(d.artist && d.artist.name) === A);
+    url = https(hit && hit.album && (hit.album.cover_big || hit.album.cover_xl));
+  }
+  if (!url) {
+    const j = await jget(`${ITUNES}/search?entity=album&limit=10&term=${encodeURIComponent(`${artist} ${album || title}`)}`);
+    const list = (j && j.results) || [];
+    const hit = list.find(d => norm(d.collectionName) === B && norm(d.artistName) === A) || list.find(d => norm(d.artistName) === A && B && norm(d.collectionName).startsWith(B)) || (!album && list.find(d => norm(d.artistName) === A));
+    url = https(hit && hit.artworkUrl100 && hit.artworkUrl100.replace(/\/\d+x\d+bb\./, '/600x600bb.'));
+  }
   if (covers.size > 500) covers.clear();
   covers.set(k, url);
   return url;
@@ -177,7 +194,7 @@ function dcSet(a) {
   const c = rpc;
   applying = applying.then(async () => {
     if (!want || !want.playing) { await c.user?.clearActivity(); return; }
-    const w = want, img = await coverUrl(w.artist, w.album), start = Date.now() - Math.max(0, w.position) * 1000;
+    const w = want, img = await coverUrl(w.artist, w.album, w.title), start = Date.now() - Math.max(0, w.position) * 1000;
     await c.user?.setActivity({
       type: 2, // Listening to …
       status_display_type: 2, // show the song title in the member list
