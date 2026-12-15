@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#000;--panel:#121212;--card:#181818;--hover:#2a2a2a;--line:#2a2a2a;--ink:#fff;--mut:#b3b3b3;--dim:#7a7a7a;--acc:#1ed760;--acc-h:#3be477;color-scheme:dark}
+:root{--bg:#000;--panel:#121212;--card:#181818;--hover:#2a2a2a;--line:#2a2a2a;--ink:#fff;--mut:#b3b3b3;--dim:#7a7a7a;--acc:#f03a4c;--acc-h:#ff5c6c;color-scheme:dark}
 *{box-sizing:border-box;min-width:0;border-radius:0!important}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -31,7 +31,7 @@ input,select{font:inherit;color:var(--ink)}
 #nav a:hover{color:#fff;text-decoration:none}#nav a.on{color:#fff}
 #lib{flex:1;display:flex;flex-direction:column;min-height:0}
 #lib header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 8px 24px;color:var(--mut);font-weight:700;font-size:16px}
-#lib header button{width:32px;height:32px;display:grid;place-items:center;color:var(--mut)}#lib header button:hover{color:#fff;background:#1f1f1f}
+#lib header button{width:32px;margin-left:4px;height:32px;display:grid;place-items:center;color:var(--mut)}#lib header button:hover{color:#fff;background:#1f1f1f}
 .chips{display:flex;gap:8px;padding:4px 16px 8px;flex-wrap:wrap}
 .chip{background:#232323;padding:5px 12px;font-size:13px;font-weight:500}.chip:hover{background:#2f2f2f}.chip.on{background:#fff;color:#000}
 #libl{overflow:auto;flex:1;padding:0 8px 8px}
@@ -47,7 +47,7 @@ input,select{font:inherit;color:var(--ink)}
 </style>
 <style>#tbar{display:none}.native #tbar{display:flex;height:36px;align-items:center;gap:10px;padding:0 16px;-webkit-app-region:drag;font-size:12px;font-weight:700;color:var(--mut);background:#000;user-select:none}
 .native #tbar svg{width:16px;height:16px}.native #app{height:calc(100vh - 36px);padding-top:0}</style>
-<div id="tbar"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#1ed760"/><path d="M3 11V7M6 11V4M9 11V6M12 11V8" stroke="#000" stroke-width="2"/></svg>Tracklight</div>
+<div id="tbar"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#f03a4c"/><path d="M3 11V7M6 11V4M9 11V6M12 11V8" stroke="#000" stroke-width="2"/></svg>Tracklight</div>
 <div id="app">
 <aside id="side">
  <nav id="nav" class="box">
@@ -57,6 +57,7 @@ input,select{font:inherit;color:var(--ink)}
  </nav>
  <section id="lib" class="box">
   <header><a href="#library" style="display:flex;gap:12px;align-items:center"><svg viewBox="0 0 24 24" class="ic"><path d="M4 3v18M9 3v18M14 4l6 16" class="s"/></svg><span>Your Library</span></a>
+   <button class="hb" id="imppl" title="Import a Spotify playlist" aria-label="Import a Spotify playlist"><svg viewBox="0 0 24 24" class="ic"><path d="M12 3v11M7 9l5 5 5-5M4 15v5h16v-5" class="s"/></svg></button>
    <button class="hb" id="newpl" title="Create playlist" aria-label="Create playlist"><svg viewBox="0 0 24 24" class="ic"><path d="M12 4v16M4 12h16" class="s"/></svg></button></header>
   <div class="chips" id="chips"><button class="chip on" data-f="playlists">Playlists</button><button class="chip" data-f="albums">Albums</button><button class="chip" data-f="artists">Artists</button></div>
   <div id="libl"></div>
@@ -231,7 +232,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:#fff;borde
 .lrow .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lrow .m{font-size:13px;color:var(--mut)}
 .lrow .act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .tag{font-size:11px;font-weight:700;padding:2px 6px;background:#333;color:#ddd;display:inline-block;margin-right:6px;vertical-align:1px}
-.tag.g{background:var(--acc);color:#000}.tag.o{background:#e9a23b;color:#000}.tag.r{background:#e2453c;color:#fff}
+.tag.g{background:var(--acc);color:#000}.tag.o{background:#e9a23b;color:#000}.tag.r{background:transparent;color:#fff;box-shadow:inset 0 0 0 1px #fff}
 .sw{width:40px;height:22px;background:#535353;position:relative;flex:none}.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;background:#000;transition:.15s}
 .sw.on{background:var(--acc)}.sw.on::after{left:21px}
 #menu{position:fixed;z-index:50;background:#282828;box-shadow:0 16px 24px rgba(0,0,0,.5);padding:4px;min-width:220px;max-width:300px;display:none}
@@ -244,6 +245,21 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:#fff;borde
 #modal h3{margin:0 0 20px;font-size:22px;display:flex;justify-content:space-between;align-items:center}
 #modal .dlg .field input,#modal .dlg .field select{background:#3e3e3e;border-color:#3e3e3e}
 .btns{display:flex;justify-content:flex-end;gap:12px;margin-top:8px}
+
+.lsband{margin-top:36px;padding-bottom:24px;border-top:4px solid var(--acc);background:linear-gradient(#1d1d1d,#121212 220px)}
+.tr.ghost .tt{color:#9a9a9a}
+#wrap{min-height:calc(100% + 64px);margin-top:-64px;padding:88px 24px 24px;background:var(--c);display:flex;flex-direction:column;position:relative}
+.wbars{display:flex;gap:4px;position:absolute;left:24px;right:24px;top:72px}.wbars i{flex:1;height:4px;background:rgba(255,255,255,.3)}.wbars i.done,.wbars i.on{background:#fff}
+.wslide{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:820px;padding:32px 0;position:relative;z-index:1;pointer-events:none}.wslide button,.wslide a{pointer-events:auto;align-self:flex-start}
+body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transparent!important}
+.wslide small{font-size:16px;font-weight:700;opacity:.85}.wslide h1{font-size:clamp(40px,7vw,96px);line-height:1;font-weight:900;letter-spacing:-.03em;margin:12px 0 16px;overflow-wrap:anywhere}.wslide h1.num{font-size:clamp(72px,14vw,180px)}
+.wslide p{font-size:20px;max-width:640px;margin:0}.wimg{width:clamp(140px,22vw,240px);aspect-ratio:1;object-fit:cover;margin-top:16px;box-shadow:0 16px 40px rgba(0,0,0,.4)}
+.wl{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:14px}.wl li{display:flex;gap:16px;align-items:baseline;font-size:clamp(20px,3vw,32px)}.wl li span{font-weight:900;width:1.2em}.wl b{font-weight:800}.wl em{font-style:normal;opacity:.75;font-size:.6em;margin-left:8px}
+.wsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px 40px;margin:20px 0 28px}.wsum h4{margin:0;font-size:14px;opacity:.85}.wsum .wl{margin-top:8px;gap:6px}.wsum .wl li{font-size:18px}.big2{font-size:40px!important;font-weight:900}
+.wnav{position:absolute;top:96px;bottom:80px;width:50%;z-index:0}.wprev{left:0}.wnext{right:0}
+.wfoot{display:flex;gap:16px;align-items:center;position:relative;z-index:1}.wfoot .note{color:#fff;opacity:.8}
+.wrapcard{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:8px 24px 0;padding:20px 24px;background:linear-gradient(120deg,#f03a4c,#8a2be2);text-decoration:none!important;flex-wrap:wrap}
+.wrapcard small{display:block;font-weight:700;opacity:.9}.wrapcard b{font-size:26px;font-weight:900}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;font-weight:600;z-index:70;display:none;max-width:90vw}
 .err{color:#ff8a80}
 .dayh{font-size:13px;color:var(--mut);font-weight:700;margin:20px 24px 4px;text-transform:none}
@@ -321,7 +337,7 @@ let playlists=lsGet('tl.playlists',[]);const savePl=()=>lsSet('tl.playlists',pla
 let plays=lsGet('tl.plays',{});let recent=lsGet('tl.recent',[]);
 
 /* ---------- IndexedDB ---------- */
-const db=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('tracklight',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of['handles','meta','covers'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const db=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('tracklight',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of['handles','meta','covers','listens'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
  const tx=async(st,mode,fn)=>{try{const d=await open();return await new Promise((res,rej)=>{const t=d.transaction(st,mode);const r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}catch(e){console.warn('idb',e);return undefined}};
  return{get:(s,k)=>tx(s,'readonly',o=>o.get(k)),put:(s,k,v)=>tx(s,'readwrite',o=>o.put(v,k)),del:(s,k)=>tx(s,'readwrite',o=>o.delete(k)),all:s=>tx(s,'readonly',o=>o.getAll()),keys:s=>tx(s,'readonly',o=>o.getAllKeys()),clear:s=>tx(s,'readwrite',o=>o.clear())}})();
 
@@ -355,7 +371,7 @@ async function makeThumb(blob,Z=320){try{const bmp=await createImageBitmap(blob)
 function tagStr(v){if(v==null)return'';if(typeof v==='object')return v.data!=null?String(v.data):'';return String(v)}
 
 async function collect(){const entries=[],imgs=new Map();
- if(L.mode==='native'){for(const r of L.roots){let list=[];try{list=await NATIVE.walk(r.path)}catch(e){toast(`Could not read ${r.path}: ${e.message}`,true);continue}
+ if(L.mode==='native'){for(const r of L.roots){let list=[];r.offline=false;try{list=await NATIVE.walk(r.path)}catch(e){r.offline=true;toast(`Can't reach ${r.path} right now. Its songs stay in your library until it's back.`,true);continue}
    for(const f of list){const p=r.name+'/'+f.rel;const n=f.rel.split('/').pop();
     if(AUDIO.test(n))entries.push({path:p,abs:f.abs,url:f.url,size:f.size,mtime:f.mtime});else if(DIRIMG.test(n)&&!imgs.has(dirOf(p+'/x')))imgs.set(dirOf(p+'/x'),async()=>new Blob([await NATIVE.readFile(f.abs)]))}}}
  else if(L.mode==='fsa'){for(const r of L.roots){async function walk(dir,pre){for await(const [name,h] of dir.entries()){const p=pre+'/'+name;
@@ -366,7 +382,7 @@ async function collect(){const entries=[],imgs=new Map();
  return{entries,imgs}}
 
 let scanning=false;
-async function scan(){if(scanning)return;scanning=true;const sc=$('#scan');sc.classList.add('on');$('#scant').textContent='Looking for music…';$('#scanb').style.width='0';
+async function scan(quiet){if(scanning)return;scanning=true;const sc=$('#scan');sc.classList.add('on');$('#scant').textContent='Looking for music…';$('#scanb').style.width='0';
  try{const{entries,imgs}=await collect();const metas=new Array(entries.length);const coverDone=new Set((await db.keys('covers'))||[]);let done=0;
   await pool(entries,6,async(e,i)=>{let f=null;if(!e.abs){try{f=await e.get()}catch{done++;return}}
    const size=e.abs?e.size:f.size,lm=e.abs?e.mtime:f.lastModified;
@@ -386,11 +402,13 @@ async function scan(){if(scanning)return;scanning=true;const sc=$('#scan');sc.cl
    metas[i]={...m,path:e.path,get:e.get,abs:e.abs,url:e.url};done++;
    if(done%10===0||done===entries.length){$('#scant').textContent=`Scanning ${done.toLocaleString()} of ${entries.length.toLocaleString()} tracks`;$('#scanb').style.width=(done/entries.length*100)+'%'}});
   const list=metas.filter(Boolean);
+  if(L.mode==='native'&&L.roots.some(r=>r.offline)){const snap=(await db.get('handles','snapshot'))||[];const have=new Set(list.map(m=>m.path));
+   for(const r of L.roots.filter(x=>x.offline))for(const m of snap)if(m.path.startsWith(r.name+'/')&&!have.has(m.path))list.push(m)}
   for(const m of list){const ak=albumKeyOf(m.path,m.album);if(!coverDone.has(ak)){const g=imgs.get(dirOf(m.path));if(g){coverDone.add(ak);try{const th=await makeThumb(await g());if(th)await db.put('covers',ak,th)}catch{}}}}
   await build(list,true);
   setTimeout(()=>artTask(),300);
   db.put('handles','snapshot',list.map(({get,...r})=>r));
-  toast(`Library ready: ${list.length.toLocaleString()} tracks`)}
+  if(!quiet)toast(`Library ready: ${list.length.toLocaleString()} tracks`)}
  catch(e){console.error(e);toast('Scan failed: '+e.message,true)}
  scanning=false;sc.classList.remove('on')}
 
@@ -411,10 +429,14 @@ async function build(list,live){const ck=(await db.keys('covers'))||[],cv=(await
  for(const t of L.list){const a=art(t.artist);a.tracks.push(t);const aa=L.artists.get(norm(t.album_.artist));if(aa&&aa!==a)aa.tracks.push(t)}
  for(const a of L.artists.values()){a.albums.sort((x,y)=>(y.year||'').localeCompare(x.year||''));const ai=L.covers.get('artist:'+norm(a.name));a.img=ai?.url||'';a.cover=a.img||a.albums.find(x=>x.cover)?.cover||a.tracks.map(t=>t.album_.cover).find(Boolean)||'';a.color=ai?.color||a.albums.find(x=>x.color)?.color||''}
  L.artistById=new Map([...L.artists.values()].map(a=>[a.id,a]));
+ buildMatchIndex();
  renderLib();route(true);markPlaying()}
 
-async function addFolder(){if(NATIVE){const p=await NATIVE.pickFolder();if(!p)return;if(L.roots.some(r=>r.path===p))return toast('That folder is already in your library');
-  L.roots.push({name:p.split(/[\\/]/).filter(Boolean).pop()||p,path:p});await db.put('handles','nroots',L.roots);L.mode='native';scan();if(location.hash==='#settings')V.settings();return}
+async function addRoot(p){if(L.roots.some(r=>r.path.toLowerCase()===p.toLowerCase()))return toast('That folder is already in your library');
+ const parts=p.split(/[\\/]/).filter(Boolean);let name=parts.pop()||p;const host=/^[\\/]{2}/.test(p)?parts[0]:(parts[0]||'').replace(':','');
+ if(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} (${host||L.roots.length+1})`;let k=2;while(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} ${k++}`;
+ L.roots.push({name,path:p});await db.put('handles','nroots',L.roots.map(({name,path})=>({name,path})));L.mode='native';toast(`Added ${p}`);scan();if(location.hash==='#settings')V.settings()}
+async function addFolder(){if(NATIVE){const p=await NATIVE.pickFolder();if(p)await addRoot(p);return}
  if(hasFSA){try{const h=await showDirectoryPicker({id:'music',mode:'read'});
    const roots=(await db.get('handles','roots'))||[];for(const r of roots)if(await r.handle.isSameEntry(h))return toast('That folder is already in your library');
    roots.push({name:h.name,handle:h});await db.put('handles','roots',roots);L.roots=roots;L.mode='fsa';scan()}catch(e){if(e.name!=='AbortError')toast(e.message,true)}}
@@ -453,11 +475,11 @@ async function load(autoplay,startAt){const t=cur();if(!t)return;
   if(startAt)au.addEventListener('loadedmetadata',()=>{au.currentTime=startAt},{once:true});
   if(autoplay)await au.play().catch(e=>{if(e.name!=='AbortError')toast('Could not play this file: '+e.message,true)})}
  catch(e){toast('Could not open '+t.title+'. Try rescanning your library.',true);return}}
- if(startAt==null){plays[t.key]=(plays[t.key]||0)+1;lsSet('tl.plays',plays);
+ if(startAt==null){trackStarted(t);plays[t.key]=(plays[t.key]||0)+1;lsSet('tl.plays',plays);
   recent=[t.album_.id,...recent.filter(x=>x!==t.album_.id)].slice(0,24);lsSet('tl.recent',recent)}
  updateNP();markPlaying();renderQueue();
  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album_.title,artwork:t.album_.cover?[{src:t.album_.cover,sizes:'320x320',type:'image/jpeg'}]:[]})}}
-function next(auto){if(!P.q.length)return;if(auto&&P.repeat===2){if(OUT)load(true);else{au.currentTime=0;au.play()}return}
+function next(auto){if(!P.q.length)return;if(auto&&P.repeat===2){if(OUT)load(true);else{au.currentTime=0;au.play();trackStarted(cur())}return}
  if(P.i<P.q.length-1)P.i++;else if(P.repeat===1){if(P.shuffle)P.q=shuffleArr(P.base);P.i=0}else{if(OUT){RS.state='stopped';RS.time=0;timeUI(0,curDur());updatePP();markPlaying()}else{au.pause();au.currentTime=0}return}load(true)}
 function prev(){if(curTime()>3||P.i<=0){seekTo(0);return}P.i--;load(true)}
 function toggle(){if(!cur()){const l=CTX.length?CTX:L.list;if(l.length)playList(l,0);return}isPlaying()?doPause():doPlay()}
@@ -480,7 +502,7 @@ $('#shuf').onclick=()=>{P.shuffle=!P.shuffle;lsSet('tl.shuf',P.shuffle);const c=
 $('#rep').onclick=()=>{P.repeat=(P.repeat+1)%3;lsSet('tl.rep',P.repeat);updateModes()};
 $('#qbtn').onclick=()=>{document.body.classList.toggle('showq');$('#qbtn').classList.toggle('on',document.body.classList.contains('showq'));renderQueue()};
 function updateModes(){$('#shuf').classList.toggle('on',P.shuffle);$('#rep').classList.toggle('on',P.repeat>0);$('#rep').classList.toggle('one',P.repeat===2);$('#rep').title=['Repeat','Repeat all','Repeat one'][P.repeat]}
-function updatePP(){const p=isPlaying();$('#pp').innerHTML=I(p?'pause':'play');$('#pp').title=p?'Pause':'Play';$$('.bigplay[data-ctx]').forEach(b=>{b.innerHTML=I(p&&P.ctxName===b.dataset.ctx?'pause':'play')})}
+function updatePP(){presence();const p=isPlaying();$('#pp').innerHTML=I(p?'pause':'play');$('#pp').title=p?'Pause':'Play';$$('.bigplay[data-ctx]').forEach(b=>{b.innerHTML=I(p&&P.ctxName===b.dataset.ctx?'pause':'play')})}
 const coverEl=(src,icon='note')=>src?`<img src="${esc(src)}" alt="" loading="lazy">`:I(icon);
 function updateNP(){const t=cur();if(!t){$('#np').innerHTML='';return}const l=liked.has(t.key);
  $('#np').innerHTML=`<a class="th" href="#album-${t.album_.id}">${coverEl(t.album_.cover)}</a><div style="min-width:0"><div class="t"><a href="#album-${t.album_.id}">${esc(t.title)}</a></div><div class="a"><a href="#artist-${artistIdOf(t.artist)}">${esc(t.artist)}</a></div></div><button class="lk ${l?'on':''}" data-like="${t.i}" aria-label="Like">${I(l?'heartf':'heart')}</button>`;
@@ -551,7 +573,7 @@ let libF=lsGet('tl.libf','playlists');
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(!c)return;libF=c.dataset.f;lsSet('tl.libf',libF);renderLib()};
 function renderLib(){$$('#chips .chip').forEach(c=>c.classList.toggle('on',c.dataset.f===libF));let h='';
  if(libF==='playlists'){h=`<div class="li" data-href="#liked" data-ctx="liked"><div class="th liked-th">${I('heartf')}</div><div class="tx"><div class="n">Liked Songs</div><div class="m">Playlist • ${songs_(liked.size)}</div></div></div>`+
-  playlists.map(p=>{const c=p.keys.map(k=>L.byKey.get(k)?.album_.cover).find(Boolean);return`<div class="li" data-href="#playlist-${esc(p.id)}" data-ctx="pl:${esc(p.id)}"><div class="th">${coverEl(c,'list')}</div><div class="tx"><div class="n">${esc(p.name)}</div><div class="m">Playlist • ${songs_(p.keys.length)}</div></div></div>`}).join('')}
+  playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="li" data-href="#playlist-${esc(p.id)}" data-ctx="pl:${esc(p.id)}"><div class="th">${coverEl(c,'list')}</div><div class="tx"><div class="n">${esc(p.name)}</div><div class="m">Playlist • ${songs_(plCount(p))}</div></div></div>`}).join('')}
  else if(libF==='albums'){h=[...L.albums.values()].sort((a,b)=>b.mtime-a.mtime).slice(0,300).map(a=>`<div class="li" data-href="#album-${a.id}" data-id="${a.id}"><div class="th">${coverEl(a.cover)}</div><div class="tx"><div class="n">${esc(a.title)}</div><div class="m">Album • ${esc(a.artist)}</div></div></div>`).join('')}
  else{h=[...L.artists.values()].filter(a=>a.albums.length).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,400).map(a=>`<div class="li" data-href="#artist-${a.id}"><div class="th">${coverEl(a.cover,'person')}</div><div class="tx"><div class="n">${esc(a.name)}</div><div class="m">Artist</div></div></div>`).join('')}
  if(!L.list.length&&libF!=='playlists')h=`<p class="note" style="padding:8px 16px">Add a music folder in <a href="#settings" style="text-decoration:underline">Settings</a> to see your ${libF}.</p>`;
@@ -559,7 +581,7 @@ function renderLib(){$$('#chips .chip').forEach(c=>c.classList.toggle('on',c.dat
 function markActiveLib(){$$('.li[data-href]').forEach(l=>l.classList.toggle('on',l.dataset.href==='#'+(location.hash.slice(1)||'home')))}
 $('#libl').onclick=e=>{const l=e.target.closest('[data-href]');if(l)location.hash=l.dataset.href};
 $('#libl').oncontextmenu=e=>{const l=e.target.closest('[data-href^="#playlist-"]');if(!l)return;e.preventDefault();const id=l.dataset.href.slice(10);plMenu(e,id)};
-$('#newpl').onclick=()=>newPlaylist();
+$('#newpl').onclick=()=>newPlaylist();$('#imppl').onclick=()=>importDialog();
 function newPlaylist(addKeys=[]){modal(`<h3>Create playlist</h3><form id="plf"><div class="field"><label for="pln">Name</label><input id="pln" value="My Playlist #${playlists.length+1}" maxlength="100" required></div><div class="btns"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Create</button></div></form>`);
  const i=$('#pln');i.focus();i.select();$('#plf').onsubmit=e=>{e.preventDefault();const p={id:Date.now().toString(36),name:i.value.trim()||'Untitled',keys:[...addKeys],created:Date.now()};playlists.push(p);savePl();closeModal();renderLib();location.hash='playlist-'+p.id;if(addKeys.length)toast(`Added to ${p.name}`)}}
 function addToPlaylist(id,ts){const p=playlists.find(x=>x.id===id);if(!p)return;let n=0;for(const t of ts)if(!p.keys.includes(t.key)){p.keys.push(t.key);n++}savePl();renderLib();toast(n?`Added to ${p.name}`:`Already in ${p.name}`);if(location.hash==='#playlist-'+id)route(true)}
@@ -613,27 +635,133 @@ view.addEventListener('click',e=>{const a=e.target.closest('[data-act]');
   if(ACT[act])return ACT[act](a,e);return}
  const r=e.target.closest('.tr');if(r&&!e.target.closest('a')){$$('.tr.sel').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');return}
  const c=e.target.closest('[data-href]');if(c&&!e.target.closest('a'))location.hash=c.dataset.href});
-view.addEventListener('dblclick',e=>{const r=e.target.closest('.tr');if(r&&!e.target.closest('a,button'))playList(CTX,+r.dataset.n,CTXNAME)});
+view.addEventListener('dblclick',e=>{const r=e.target.closest('.tr');if(!r||e.target.closest('a,button'))return;if(r.dataset.n!=null)playList(CTX,+r.dataset.n,CTXNAME);else if(r.dataset.k!=null)playList([L.list[+r.dataset.k]],0)});
 view.addEventListener('keydown',e=>{if(e.key==='Enter'){const r=e.target.closest('.tr');if(r)playList(CTX,+r.dataset.n,CTXNAME)}});
-view.addEventListener('contextmenu',e=>{const r=e.target.closest('.tr');if(r){e.preventDefault();const t=L.list[r.dataset.k];const extra=CTXNAME.startsWith('pl:')?[{label:'Remove from this playlist',icon:'x',fn:()=>{const p=playlists.find(x=>'pl:'+x.id===CTXNAME);if(p){p.keys=p.keys.filter(k=>k!==t.key);savePl();renderLib();route(true)}}}]:[];trackMenu(e,[t],extra);return}
+view.addEventListener('contextmenu',e=>{const r=e.target.closest('.tr');if(r&&r.dataset.k==null)return;if(r){e.preventDefault();const t=L.list[r.dataset.k];const extra=CTXNAME.startsWith('pl:')?[{label:'Remove from this playlist',icon:'x',fn:()=>{const p=playlists.find(x=>'pl:'+x.id===CTXNAME);if(p){p.keys=p.keys.filter(k=>k!==t.key);if(p.items)p.items=p.items.filter(it=>matchItem(it)!==t);savePl();renderLib();route(true)}}}]:[];trackMenu(e,[t],extra);return}
  const c=e.target.closest('[data-href^="#album-"]');if(c){e.preventDefault();const al=L.albums.get(c.dataset.href.slice(7));if(al)trackMenu(e,al.tracks)}});
 const ACT={};
 ICON.yt='<rect x="2" y="5" width="20" height="14" class="s"/><path d="M10 9v6l5-3z" fill="currentColor"/>';ICON.bag='<path d="M4 8h16l-1 13H5zM9 8V5h6v3" class="s"/>';
 const extLinks=(q,small)=>{const e=encodeURIComponent(q);return`<a class="btn" href="https://www.youtube.com/results?search_query=${e}" target="_blank" rel="noopener" title="Search on YouTube">${I('yt')}${small?'':'<span>YouTube</span>'}</a><a class="btn" href="https://bandcamp.com/search?q=${e}" target="_blank" rel="noopener" title="Find on Bandcamp">${I('bag')}${small?'':'<span>Bandcamp</span>'}</a>`};
 
+/* ---------- Spotify import ---------- */
+const cleanT=s=>norm(String(s||'').replace(/\s+-\s+.*$/,'').replace(/\s*[([]?\b(feat|ft|featuring|with)\b\.?\s.*$/i,''));
+const artistParts=s=>{s=String(s||'');return[s,...s.split(/\s*(?:,|;|&|\/|\+|\bfeat\.?|\bft\.?|\bfeaturing\b|\bwith\b|\bx\b|\band\b|\bvs\.?)\s*/i)].map(norm).filter(Boolean)};
+let MI=new Map(),MI2=new Map();
+function buildMatchIndex(){MI=new Map();MI2=new Map();for(const t of L.list){const ct=cleanT(t.title);if(!ct)continue;for(const a of new Set([...artistParts(t.artist),...artistParts(t.album_.artist)]))if(!MI.has(ct+'|'+a))MI.set(ct+'|'+a,t);const k2=ct+'#'+norm(t.album_.title);if(!MI2.has(k2))MI2.set(k2,t)}}
+function matchItem(it){const ct=cleanT(it.t);for(const a of it.a||[])for(const part of artistParts(a)){const t=MI.get(ct+'|'+part);if(t)return t}return MI2.get(ct+'#'+norm(it.al))||null}
+function plTracks(p){const have=(p.items||[]).map(matchItem).filter(Boolean);const seen=new Set(have);return[...have,...p.keys.map(k=>L.byKey.get(k)).filter(t=>t&&!seen.has(t))]}
+function plCount(p){return p.items?p.items.length+p.keys.filter(k=>!(p.items||[]).some(it=>matchItem(it)?.key===k)).length:p.keys.length}
+const LST={searching:['o','Lidarr is searching'],noalbum:['','Not in Lidarr’s album list'],noartist:['','Artist not found in Lidarr'],error:['','Lidarr error']};
+function missingSection(p,miss){const pending=miss.filter(it=>it.ls==='searching').length;
+ return`<div class="pad"><h2>Not in your library (${miss.length})</h2><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${S.lidarrUrl&&S.lidarrKey?`<button class="btn pri" data-act="lfetch" data-id="${esc(p.id)}">${I('radar')} Get missing songs with Lidarr</button>`:`<a class="btn" href="#settings">${I('radar')} Connect Lidarr to fetch these</a>`}
+ <span class="note">${pending?`Lidarr is searching for ${songs_(pending)}. They join this playlist automatically once downloaded.`:'Lidarr adds the artists and searches only for the albums these songs are on.'}</span></div></div>
+ ${miss.map(it=>{const st=LST[it.ls];const a=(it.a||[]).join(', ');return`<div class="lrow"><div class="th">${I('note')}</div><div style="min-width:0"><div class="t">${esc(it.t)}</div><div class="m">${st?`<span class="tag ${st[0]}">${st[1]}</span>`:''}${esc(a)}${it.al?' • '+esc(it.al):''}</div></div><div class="act">${extLinks(a+' '+it.t,true)}</div></div>`}).join('')}`}
+function parseCSV(txt){const rows=[];let row=[],f='',q=false;for(let i=0;i<txt.length;i++){const c=txt[i];
+  if(q){if(c==='"'){if(txt[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+function csvItems(txt){const rows=parseCSV(txt.replace(/^\ufeff/,''));if(rows.length<2)throw new Error('That file has no songs in it');const h=rows[0].map(x=>x.trim().toLowerCase());
+ const col=re=>h.findIndex(x=>re.test(x));const ti=col(/track name|^title$|^name$|^song/),ai=col(/artist/),li=col(/album name|^album$/),di=col(/duration/);
+ if(ti<0||ai<0)throw new Error('Could not find the song and artist columns. Export the playlist from exportify.app and import that file.');
+ return rows.slice(1).map(r=>{let d=+(r[di]||0);if(/ms/.test(h[di]||'')||d>10000)d=d/1000;return{t:(r[ti]||'').trim(),a:[(r[ai]||'').trim()],al:li>=0?(r[li]||'').trim():'',d:Math.round(d)}}).filter(x=>x.t&&x.a[0])}
+function saveImported(name,items){if(/^liked songs$/i.test((name||'').trim()))name='Liked Songs (Spotify)';const p={id:Date.now().toString(36),name:name||'Imported playlist',keys:[],items,src:'spotify',created:Date.now()};playlists.push(p);savePl();renderLib();closeModal();
+ const have=items.filter(matchItem).length;toast(`Imported ${songs_(items.length)}: ${have} already in your library`);location.hash='playlist-'+p.id}
+async function importDialog(tab){tab=tab||(S.spClient?'mine':'csv');let st={signedIn:false};try{st=await NATIVE.integ.spStatus()}catch{}
+ const tabs=[['mine','Your playlists'],['link','Paste a link'],['csv','CSV file']];
+ modal(`<h3>Import a Spotify playlist <button class="ib" data-close aria-label="Close">${I('x')}</button></h3><div class="tabs" style="padding:0 0 16px">${tabs.map(([k,n])=>`<button class="chip ${k===tab?'on':''}" data-itab="${k}">${n}</button>`).join('')}</div><div id="ibody"></div>`);
+ $$('[data-itab]').forEach(b=>b.onclick=()=>importDialog(b.dataset.itab));const body=$('#ibody');
+ if(tab==='csv'){body.innerHTML=`<p class="note" style="margin:0 0 16px">Export any playlist, including your Liked Songs, at exportify.app, then choose the file here. No Spotify setup needed.</p><div class="field"><label for="csvf">CSV file</label><input type="file" id="csvf" accept=".csv,text/csv"></div><p id="ierr" class="err"></p>`;
+  $('#csvf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{saveImported(f.name.replace(/\.csv$/i,'').replace(/_/g,' '),csvItems(await f.text()))}catch(err){$('#ierr').textContent=err.message}};return}
+ if(!st.signedIn){body.innerHTML=`<p class="note" style="margin:0 0 16px">To import straight from Spotify, connect your Spotify account in Settings first. Or use the CSV file option, which needs no setup.</p><div class="btns"><button class="btn" data-itab2="csv">Use a CSV file</button><a class="btn pri" href="#settings" data-close>Open Settings</a></div>`;$('[data-itab2]').onclick=()=>importDialog('csv');return}
+ if(tab==='link'){body.innerHTML=`<form id="ilf"><div class="field"><label for="ilk">Playlist link</label><input id="ilk" placeholder="https://open.spotify.com/playlist/…" autocomplete="off"></div><p id="ierr" class="err"></p><div class="btns"><button class="btn pri" id="igo">Import</button></div></form>`;$('#ilk').focus();
+  $('#ilf').onsubmit=async e=>{e.preventDefault();const b=$('#igo');b.disabled=true;b.textContent='Importing…';try{const r=await NATIVE.integ.spPlaylist($('#ilk').value);saveImported(r.name,r.items)}catch(err){$('#ierr').textContent=ipcMsg(err);b.disabled=false;b.textContent='Import'}};return}
+ body.innerHTML='<p class="note">Loading your playlists…</p>';
+ try{const pls=await NATIVE.integ.spPlaylists();body.innerHTML=pls.length?`<div style="max-height:50vh;overflow:auto;margin:0 -8px">${pls.map((x,i)=>`<button class="dv" data-ipl="${i}"><span class="ic" style="display:grid;place-items:center;background:#3e3e3e">${I('list')}</span><span><b>${esc(x.name)}</b><small>${x.count} songs${x.owner?' • '+esc(x.owner):''}</small></span></button>`).join('')}</div><p id="ierr" class="err"></p>`:'<p class="note">No playlists found on this account.</p>';
+  $$('[data-ipl]').forEach(b=>b.onclick=async()=>{const x=pls[+b.dataset.ipl];$$('[data-ipl]').forEach(y=>y.disabled=true);b.querySelector('small').textContent='Importing…';try{const r=await NATIVE.integ.spPlaylist('spotify:playlist:'+x.id);saveImported(r.name||x.name,r.items)}catch(err){$('#ierr').textContent=ipcMsg(err);$$('[data-ipl]').forEach(y=>y.disabled=false)}})}
+ catch(err){body.innerHTML=`<p class="err">${esc(ipcMsg(err))}</p>`}}
+ACT.import=()=>importDialog();
+
+/* Lidarr: add the artists and search only the albums the missing songs are on */
+let fetching=false;
+ACT.lfetch=async b=>{const p=playlists.find(x=>x.id===b.dataset.id);if(!p||fetching)return;fetching=true;b.disabled=true;
+ const miss=p.items.filter(it=>!matchItem(it));const groups=new Map();for(const it of miss){const a=(it.a||[])[0]||'';(groups.get(norm(a))||groups.set(norm(a),{name:a,items:[]}).get(norm(a))).items.push(it)}
+ modal(`<h3>Getting missing songs</h3><p class="note" id="lfp" style="margin:0 0 12px">Starting…</p><div class="prog"><i id="lfb" style="width:0"></i></div><div id="lfl" class="note" style="margin-top:16px;max-height:40vh;overflow:auto"></div><div class="btns" style="margin-top:16px"><button class="btn" data-close>Run in the background</button></div>`);
+ const log=m=>{const l=$('#lfl');if(l)l.insertAdjacentHTML('beforeend',`<div>${esc(m)}</div>`)};let n=0,found=0;
+ try{const opts=await lOpts();const pick=(arr,v,k)=>(arr.find(x=>String(x[k])===String(v))||arr[0]||{})[k];
+  const rf=pick(opts.rf,S.add?.rf,'path'),qp=pick(opts.qp,S.add?.qp,'id'),mp=pick(opts.mp,S.add?.mp,'id');if(!rf)throw new Error('Lidarr has no root folder yet. Add one in Lidarr → Settings → Media Management.');
+  const arts=await lArtists(true);
+  for(const g of groups.values()){n++;const p1=$('#lfp');if(p1)p1.textContent=`${g.name} (${n} of ${groups.size})`;const pb=$('#lfb');if(pb)pb.style.width=(n/groups.size*100)+'%';
+   try{let la=arts.find(x=>norm(x.artistName)===norm(g.name));
+    if(!la){const res=await lapi('/artist/lookup?term='+encodeURIComponent(g.name));const hit=res.find(r=>norm(r.artistName)===norm(g.name));
+     if(!hit){g.items.forEach(it=>it.ls='noartist');log(`${g.name}: not found on Lidarr`);continue}
+     la=await lapi('/artist',{method:'POST',body:JSON.stringify({...hit,qualityProfileId:+qp,metadataProfileId:+mp,rootFolderPath:rf,monitored:true,monitorNewItems:'none',addOptions:{monitor:'none',searchForMissingAlbums:false}})});arts.push(la);log(`${g.name}: added to Lidarr`)}
+    let albums=[];for(let i=0;i<30;i++){albums=await lapi('/album?artistId='+la.id);if(albums.length)break;await sleep(2000)}
+    const ids=new Set();for(const it of g.items){const want=norm(String(it.al).replace(/\s+-\s+.*$/,''));const al=albums.find(x=>norm(x.title)===want)||albums.find(x=>want&&(norm(x.title).startsWith(want)||want.startsWith(norm(x.title))));
+     if(al){ids.add(al.id);it.ls='searching';found++}else it.ls='noalbum'}
+    if(ids.size){await lapi('/album/monitor',{method:'PUT',body:JSON.stringify({albumIds:[...ids],monitored:true})});await lapi('/command',{method:'POST',body:JSON.stringify({name:'AlbumSearch',albumIds:[...ids]})});log(`${g.name}: searching ${ids.size} album${ids.size>1?'s':''}`)}
+    else log(`${g.name}: those albums are not in Lidarr’s list (often singles; check your metadata profile)`)}
+   catch(e){g.items.forEach(it=>{if(!it.ls)it.ls='error'});log(`${g.name}: ${lErr(e)}`)}
+   savePl()}
+  lCache={};const p1=$('#lfp');if(p1)p1.textContent=`Done. Lidarr is searching for ${songs_(found)} of ${miss.length}.`;toast(`Lidarr is searching for ${songs_(found)}`)}
+ catch(e){const p1=$('#lfp');if(p1)p1.textContent=lErr(e);toast(lErr(e),true)}
+ fetching=false;savePl();if(location.hash==='#playlist-'+p.id)route(true)};
+// While Lidarr is fetching playlist songs, look for new downloads every 10 minutes
+setInterval(()=>{if(!NATIVE||scanning||L.mode!=='native')return;if(playlists.some(p=>(p.items||[]).some(it=>it.ls==='searching'&&!matchItem(it))))scan(true)},10*60*1000);
+
+/* ---------- listening history (for Wrapped). Stays on this PC. ---------- */
+function logListen(){const t=LT.t;if(!t||LT.listened<30){LT.t=null;return}LT.t=null;
+ db.put('listens',`${LT.started}-${Math.random().toString(36).slice(2,8)}`,{ts:LT.started*1000,key:t.key,title:t.title,artist:t.artist,album:t.album_.title,ak:t.album_.key,genre:t.genre||'',secs:Math.round(LT.listened)})}
+addEventListener('beforeunload',logListen);
+
+/* ---------- Discord and Last.fm ---------- */
+const LT={t:null,key:null,started:0,listened:0,done:false,last:0};
+const meta=t=>({title:t.title,artist:t.artist,album:t.album_.title,duration:t.duration||curDur()});
+function trackStarted(t){if(!t)return;logListen();Object.assign(LT,{t,key:t.key,started:Math.floor(Date.now()/1000),listened:0,done:false});if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfNow(meta(t)).catch(()=>{})}
+setInterval(()=>{const now=Date.now(),dt=LT.last?(now-LT.last)/1000:0;LT.last=now;const t=cur();if(!t||t.key!==LT.key||!isPlaying())return;LT.listened+=Math.min(dt,5);
+ const d=t.duration||curDur();if(!LT.done&&d>30&&LT.listened>=Math.min(d/2,240)){LT.done=true;if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfScrobble({...meta(t),timestamp:LT.started}).catch(()=>{})}},1000);
+let presSig='';
+function presence(){if(!NATIVE||!NATIVE.integ)return;const t=cur(),on=S.dcOn&&S.dcId;const playing=!!t&&isPlaying();
+ const sig=on&&t&&playing?`${t.key}|${Math.round(Date.now()/1000-curTime())}`:'off';if(sig===presSig)return;
+ if(sig!=='off'&&presSig!=='off'&&presSig.split('|')[0]===t.key&&Math.abs(+presSig.split('|')[1]-+sig.split('|')[1])<3)return;presSig=sig;
+ NATIVE.integ.dcSet(sig==='off'?null:{...meta(t),position:curTime(),playing:true}).catch(()=>{})}
+if(NATIVE&&NATIVE.integ&&S.dcOn&&S.dcId)NATIVE.integ.dcConfig(S.dcId).catch(()=>{});
+
+function accountPanels(){return`<div class="panel"><h3>Spotify</h3><div id="spst" class="note" style="margin:0 0 12px">Checking…</div>
+  <form id="spf"><div class="field"><label for="spc">Client ID</label><input id="spc" value="${esc(S.spClient||'')}" placeholder="From your app at developer.spotify.com/dashboard" autocomplete="off"></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="spgo">Sign in with Spotify</button><button type="button" class="btn" id="spout" hidden>Sign out</button><button type="button" class="btn" data-act="import">${I('dl')} Import a playlist</button></div></form>
+  <details style="margin-top:14px" class="note"><summary style="cursor:pointer">How to get a Client ID</summary><p>1. Go to developer.spotify.com/dashboard and sign in (the account needs Spotify Premium).<br>2. Create app: any name, Redirect URI <b style="color:#fff;user-select:all">http://127.0.0.1:43117/callback</b>, tick Web API.<br>3. Copy its Client ID here and sign in. No secret is needed.<br>No Premium? Import with a CSV file from exportify.app instead.</p></details></div>
+ <div class="panel"><h3>Discord</h3><label class="chk"><input type="checkbox" id="dcon" ${S.dcOn?'checked':''}> Show what I’m listening to on Discord</label>
+  <div class="field"><label for="dcid">Application ID</label><input id="dcid" value="${esc(S.dcId||'')}" placeholder="From discord.com/developers/applications" inputmode="numeric" autocomplete="off"></div>
+  <details class="note"><summary style="cursor:pointer">How to get an Application ID</summary><p>Create an application called Tracklight at discord.com/developers/applications and copy its Application ID. Discord shows “Listening to Tracklight” with the song, artist, cover and a progress bar. The Discord desktop app must be running.</p></details></div>
+ <div class="panel"><h3>Last.fm</h3><div id="lfst" class="note" style="margin:0 0 12px">Checking…</div>
+  <form id="lff"><div id="lfkeys"><div class="field"><label for="lfk">API key</label><input id="lfk" autocomplete="off"></div><div class="field"><label for="lfs">Shared secret</label><input id="lfs" type="password" autocomplete="off"></div></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="lfgo">Connect Last.fm</button><button type="button" class="btn" id="lfdone" hidden>Finish</button><button type="button" class="btn" id="lfout" hidden>Disconnect</button></div></form>
+  <details style="margin-top:14px" class="note" id="lfhelp"><summary style="cursor:pointer">How to get an API key</summary><p>Create an API account at last.fm/api/account/create (any application name, callback URL can be left empty), then copy the API key and shared secret here. Songs scrobble after you have heard half of them or four minutes, whichever comes first.</p></details></div>`}
+async function wireAccounts(){if(!$('#spf'))return;
+ const spRender=st=>{$('#spst').textContent=st.signedIn?`Signed in${st.user?' as '+st.user:''}.`:'Not signed in.';$('#spout').hidden=!st.signedIn;$('#spgo').textContent=st.signedIn?'Sign in again':'Sign in with Spotify'};
+ spRender(await NATIVE.integ.spStatus());
+ $('#spf').onsubmit=async e=>{e.preventDefault();S.spClient=$('#spc').value.trim();saveS();$('#spst').textContent='Finish signing in in your browser…';try{spRender(await NATIVE.integ.spLogin(S.spClient));toast('Signed in to Spotify')}catch(err){$('#spst').textContent=ipcMsg(err)}};
+ $('#spout').onclick=async()=>spRender(await NATIVE.integ.spLogout());
+ const dc=()=>{S.dcOn=$('#dcon').checked;S.dcId=$('#dcid').value.trim();saveS();presSig='';NATIVE.integ.dcConfig(S.dcOn?S.dcId:'').then(()=>presence()).catch(()=>{})};
+ $('#dcon').onchange=dc;$('#dcid').onchange=dc;
+ let token='';const lfRender=st=>{$('#lfst').textContent=st.connected?`Scrobbling as ${st.user}${st.queued?` • ${st.queued} waiting to send`:''}.`:'Not connected.';$('#lfkeys').hidden=st.connected;$('#lfgo').hidden=st.connected;$('#lfout').hidden=!st.connected;$('#lfhelp').hidden=st.connected;$('#lfdone').hidden=true;S.lfOn=!!st.connected;saveS()};
+ lfRender(await NATIVE.integ.lfStatus());
+ $('#lff').onsubmit=async e=>{e.preventDefault();try{token=(await NATIVE.integ.lfStart($('#lfk').value,$('#lfs').value)).token;$('#lfst').textContent='Approve Tracklight on the Last.fm page that opened in your browser, then press Finish.';$('#lfdone').hidden=false}catch(err){$('#lfst').textContent=ipcMsg(err)}};
+ $('#lfdone').onclick=async()=>{try{lfRender(await NATIVE.integ.lfFinish(token));toast('Last.fm connected')}catch(err){$('#lfst').textContent=ipcMsg(err)}};
+ $('#lfout').onclick=async()=>lfRender(await NATIVE.integ.lfLogout())}
+
 /* ---------- views ---------- */
 const V={};
 V.home=()=>{const h=new Date().getHours();const greet=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- if(!L.list.length){setView(`<div class="empty"><h1>${greet}</h1><p>Point Tracklight at the folder where your music lives. It reads the tags and artwork and builds your library. Nothing leaves your computer.</p><button class="btn pri" data-act="addf">${I('folder')} Choose music folder</button>${S.lidarrUrl?'':`<p class="note" style="margin-top:24px">Run Lidarr? <a href="#settings" style="text-decoration:underline">Connect it in Settings</a> to search for and add new artists.</p>`}</div>`,'#1f3a2a');return}
+ if(!L.list.length){setView(`<div class="empty"><h1>${greet}</h1><p>Point Tracklight at the folder where your music lives. It reads the tags and artwork and builds your library. Nothing leaves your computer.</p><button class="btn pri" data-act="addf">${I('folder')} Choose music folder</button>${S.lidarrUrl?'':`<p class="note" style="margin-top:24px">Run Lidarr? <a href="#settings" style="text-decoration:underline">Connect it in Settings</a> to search for and add new artists.</p>`}</div>`,'#3a1f22');return}
  const rec=recent.map(id=>L.albums.get(id)).filter(Boolean);const added=[...L.albums.values()].sort((a,b)=>b.mtime-a.mtime);
  const quick=[{liked:1},...(rec.length?rec:added).slice(0,7)];
  const topArtists=[...L.artists.values()].filter(a=>a.albums.length).map(a=>({a,n:a.tracks.reduce((s,t)=>s+(plays[t.key]||0),0)})).sort((x,y)=>y.n-x.n||x.a.name.localeCompare(y.a.name)).slice(0,12).map(x=>x.a);
- setView(`${banner()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">${greet}</h1>
+ setView(`${banner()}${wrapCard()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">${greet}</h1>
  <div class="quick">${quick.map(q=>q.liked?`<div class="qt" data-href="#liked"><div class="th liked-th">${I('heartf')}</div><span>Liked Songs</span></div>`:`<div class="qt" data-href="#album-${q.id}"><div class="th">${coverEl(q.cover)}</div><span>${esc(q.title)}</span><button class="pb" data-act="pa" data-id="${q.id}" aria-label="Play ${esc(q.title)}">${I('play')}</button></div>`).join('')}</div></div>
  ${section('Recently added',`<div class="row">${added.slice(0,16).map(a=>albumCard(a)).join('')}</div>`,'#library')}
  ${rec.length?section('Jump back in',`<div class="row">${rec.slice(0,16).map(a=>albumCard(a)).join('')}</div>`):''}
  ${section('Your artists',`<div class="row">${topArtists.map(artistCard).join('')}</div>`)}
- <div id="hl"></div>`,rec[0]?.color||added[0]?.color||'#2a3b30');
+ <div id="hl"></div>`,rec[0]?.color||added[0]?.color||'#3b2a2c');
  if(S.lidarrUrl&&S.lidarrKey)homeLidarr()};
 ACT.addf=()=>addFolder();ACT.reconnect=()=>reconnect();
 function banner(){if(L.list.length&&!L.live)return`<div class="banner"><span>Your library is showing from memory. Reconnect your music folder to play songs.</span><button class="btn w" data-act="reconnect">Reconnect</button></div>`;return''}
@@ -654,18 +782,80 @@ V.search=()=>{const q=$('#q').value.trim();if(!q){const genres={};L.list.forEach
  ${section('Artists',artists.length?`<div class="row">${artists.slice(0,16).map(artistCard).join('')}</div>`:'')}
  ${section('Albums',albums.length?`<div class="row">${albums.slice(0,16).map(a=>albumCard(a)).join('')}</div>`:'')}
  ${!songs.length&&!albums.length&&!artists.length?`<div class="pad"><h2>Nothing in your library for “${esc(q)}”</h2><div style="display:flex;gap:12px;flex-wrap:wrap"><span class="note" style="align-self:center">Look elsewhere:</span>${extLinks(q)}</div></div>`:''}
- <div id="lsr">${S.lidarrUrl&&S.lidarrKey?'<div class="pad"><h2>Find new artists with Lidarr</h2><p class="note">Searching…</p></div>':''}</div>`,'#2a2a2a');
+ ${S.lidarrUrl&&S.lidarrKey?lsBand(q):''}`,'#2a2a2a');
  if(S.lidarrUrl&&S.lidarrKey)lookup(q)};
 ACT.genre=a=>{const g=a.dataset.g;const list=L.list.filter(t=>t.genre===g);setView(`<div class="hero" style="--c:#8400e7"><div><div class="kind">Genre</div><h1 class="big">${esc(g)}</h1><div class="meta">${songs_(list.length)}</div></div></div><div class="sub"><div class="acts"><button class="bigplay" data-act="big" data-ctx="g:${esc(g)}" aria-label="Play">${I('play')}</button><button class="ib" data-act="bigshuf" data-ctx="g:${esc(g)}" aria-label="Shuffle">${I('shuffle')}</button></div>${trackList(list,{name:'g:'+g,limit:200})}</div>`,'#8400e7')};
 let qT;$('#q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(()=>{lsSet('tl.q',$('#q').value);if(location.hash!=='#search')location.hash='search';else V.search()},250)});
 $('#q').value=lsGet('tl.q','');
-let lkT=0;async function lookup(q){const my=++lkT;await sleep(300);if(my!==lkT)return;
- try{const[res,arts]=await Promise.all([lapi('/artist/lookup?term='+encodeURIComponent(q)),lArtists()]);if(my!==lkT)return;
-  const have=new Map(arts.map(a=>[a.foreignArtistId,a]));const el=$('#lsr');if(!el)return;
-  el.innerHTML=section('Find new artists with Lidarr',res.length?`<div class="row">${res.slice(0,16).map((r,i)=>{const h=have.get(r.foreignArtistId);
-   return`<div class="card" ${h?`data-href="#lartist-${h.id}"`:''}><div class="cv">${limg(r.images,'poster')?`<img src="${esc(limg(r.images,'poster'))}" alt="" loading="lazy">`:I('person')}</div><div class="cn">${esc(r.artistName)}</div><div class="cs">${esc([r.disambiguation,r.artistType].filter(Boolean).join(' • ')||'Artist')}</div>
-   <div style="margin-top:8px">${h?'<span class="tag g">In Lidarr</span>':`<button class="btn pri" data-act="ladd" data-i="${i}">${I('plus')} Add</button>`}</div></div>`}).join('')}</div>`:'<p class="note">No matches on Lidarr.</p>');
-  LOOKUP=res}catch(e){const el=$('#lsr');if(el)el.innerHTML=section('Find new artists with Lidarr',`<p class="err">${esc(lErr(e))}</p>`)}}
+/* ---------- Get new music with Lidarr: artists, albums, songs ---------- */
+const LSTABS=[['artists','Artists'],['albums','Albums'],...(NATIVE&&NATIVE.dzTracks?[['songs','Songs']]:[])];
+let lsTab=lsGet('tl.lstab','artists');if(!LSTABS.some(t=>t[0]===lsTab))lsTab='artists';
+const LALB=new Map();
+const lsBand=q=>`<section class="lsband"><div class="pad"><h2 style="justify-content:flex-start;gap:12px;margin-top:20px">${I('radar')} Get new music with Lidarr</h2>
+ <p class="note" style="margin:-4px 0 14px">Not in your library? Find it here and Lidarr downloads it into your music folder. Add a whole artist, a single album, or the album a song is on.</p>
+ <div class="tabs" style="padding:0">${LSTABS.map(([k,n])=>`<button class="chip ${k===lsTab?'on':''}" data-act="lstab" data-t="${k}">${n}</button>`).join('')}</div></div><div id="lsr" style="margin-top:16px"><div class="pad"><p class="note">Searching Lidarr for “${esc(q)}”…</p></div></div></section>`;
+ACT.lstab=b=>{lsTab=b.dataset.t;lsSet('tl.lstab',lsTab);$$('[data-act=lstab]').forEach(x=>x.classList.toggle('on',x===b));lookup($('#q').value.trim())};
+const albYear=a=>(a.releaseDate||'').slice(0,4);
+const lAlbHref=a=>a.id?`#lalb-${a.id}`:`#lnew-${a.foreignAlbumId}`;
+let lkT=0;async function lookup(q){const my=++lkT;await sleep(300);if(my!==lkT||!q)return;const el0=$('#lsr');if(el0)el0.innerHTML=`<div class="pad"><p class="note">Searching Lidarr for “${esc(q)}”…</p></div>`;
+ try{let html='';
+  if(lsTab==='artists'){const[res,arts]=await Promise.all([lapi('/artist/lookup?term='+encodeURIComponent(q)),lArtists()]);if(my!==lkT)return;
+   const have=new Map(arts.map(a=>[a.foreignArtistId,a]));LOOKUP=res;
+   html=res.length?`<div class="pad"><div class="row">${res.slice(0,20).map((r,i)=>{const h=have.get(r.foreignArtistId);
+    return`<div class="card" ${h?`data-href="#lartist-${h.id}"`:''}><div class="cv">${limg(r.images,'poster')?`<img src="${esc(limg(r.images,'poster'))}" alt="" loading="lazy">`:I('person')}</div><div class="cn">${esc(r.artistName)}</div><div class="cs">${esc([r.disambiguation,r.artistType].filter(Boolean).join(' • ')||'Artist')}</div>
+    <div style="margin-top:8px">${h?`<span class="tag g">In Lidarr</span>`:`<button class="btn pri" data-act="ladd" data-i="${i}">${I('plus')} Add artist</button>`}</div></div>`}).join('')}</div></div>`:''}
+  else if(lsTab==='albums'){const res=await lapi('/album/lookup?term='+encodeURIComponent(q));if(my!==lkT)return;res.forEach(a=>LALB.set(a.foreignAlbumId,a));
+   html=res.length?`<div class="pad"><div class="row">${res.slice(0,24).map(a=>`<div class="card" data-href="${lAlbHref(a)}"><div class="cv">${limg(a.images,'cover')?`<img src="${esc(limg(a.images,'cover'))}" alt="" loading="lazy">`:I('album')}</div><div class="cn">${esc(a.title)}</div><div class="cs">${esc([a.artist?.artistName,albYear(a),a.albumType].filter(Boolean).join(' • '))}</div>
+    <div style="margin-top:8px">${a.id?`<span class="tag g">In Lidarr</span>`:`<span class="note">Open to add</span>`}</div></div>`).join('')}</div></div>`:''}
+  else{const res=await NATIVE.dzTracks(q);if(my!==lkT)return;SONGS=res;
+   html=res.length?res.map((t,i)=>{const loc=matchItem({t:t.title,a:[t.artist],al:t.album});return`<div class="lrow"><div class="th">${t.cover?`<img src="${esc(t.cover)}" alt="" loading="lazy">`:I('note')}</div><div style="min-width:0"><div class="t">${esc(t.title)}</div><div class="m">${loc?'<span class="tag g">In your library</span>':''}${esc(t.artist)} • ${esc(t.album)} • ${fmt(t.duration)}</div></div>
+    <div class="act">${loc?`<button class="btn" data-act="playk" data-k="${loc.i}">${I('play')} Play</button>`:`<button class="btn pri" data-act="lsong" data-i="${i}">${I('album')} Get the album</button>${extLinks(t.artist+' '+t.title,true)}`}</div></div>`}).join(''):''}
+  const el=$('#lsr');if(el)el.innerHTML=html||`<div class="pad"><p class="note">Nothing found for “${esc(q)}”.</p></div>`}
+ catch(e){const el=$('#lsr');if(el)el.innerHTML=`<div class="pad"><p class="err">${esc(lErr({message:ipcMsg(e)}))}</p></div>`}}
+let SONGS=[];
+ACT.playk=b=>{const t=L.list[+b.dataset.k];if(t)playList([t],0)};
+ACT.lsong=async b=>{const t=SONGS[+b.dataset.i];if(!t)return;b.disabled=true;b.lastChild.textContent=' Finding album…';
+ try{const res=await lapi('/album/lookup?term='+encodeURIComponent(t.artist+' '+t.album));res.forEach(a=>LALB.set(a.foreignAlbumId,a));
+  const want=norm(String(t.album).replace(/\s+-\s+.*$/,''));const hit=res.find(a=>norm(a.title)===want&&norm(a.artist?.artistName)===norm(t.artist))||res.find(a=>norm(a.title)===want)||res.find(a=>norm(a.artist?.artistName)===norm(t.artist)&&want&&norm(a.title).startsWith(want));
+  if(hit)location.hash=lAlbHref(hit).slice(1);else{toast(`Lidarr couldn't find “${t.album}”. Try the Albums tab, or the YouTube and Bandcamp links.`,true);b.disabled=false;b.lastChild.textContent=' Get the album'}}
+ catch(e){toast(lErr(e),true);b.disabled=false;b.lastChild.textContent=' Get the album'}};
+
+/* add one album: make sure the artist is in Lidarr (monitoring nothing else), then monitor and search just this album */
+async function lidarrDefaults(){const o=await lOpts();const pick=(arr,v,k)=>(arr.find(x=>String(x[k])===String(v))||arr[0]||{})[k];
+ const rf=pick(o.rf,S.add?.rf,'path'),qp=pick(o.qp,S.add?.qp,'id'),mp=pick(o.mp,S.add?.mp,'id');if(!rf)throw new Error('Lidarr has no root folder yet. Add one in Lidarr → Settings → Media Management.');return{rf,qp:+qp,mp:+mp}}
+async function ensureArtist(hit){const arts=await lArtists(true);let la=arts.find(x=>x.foreignArtistId===hit.foreignArtistId)||arts.find(x=>norm(x.artistName)===norm(hit.artistName));if(la)return la;
+ const d=await lidarrDefaults();la=await lapi('/artist',{method:'POST',body:JSON.stringify({...hit,qualityProfileId:d.qp,metadataProfileId:d.mp,rootFolderPath:d.rf,monitored:true,monitorNewItems:'none',addOptions:{monitor:'none',searchForMissingAlbums:false}})});lCache={};return la}
+async function addAlbum(al){const la=await ensureArtist(al.artist);let x=null;
+ for(let i=0;i<30&&!x;i++){const list=await lapi('/album?artistId='+la.id);x=list.find(y=>y.foreignAlbumId===al.foreignAlbumId);if(!x&&list.length&&i>2)break;if(!x)await sleep(2000)}
+ if(!x){try{x=await lapi('/album',{method:'POST',body:JSON.stringify({...al,artistId:la.id,artist:la,monitored:true,addOptions:{addType:'manual',searchForNewAlbum:true}})});return x}
+  catch(e){throw new Error(`Lidarr doesn't list “${al.title}” for ${la.artistName}. If it's a single or EP, allow that type in Lidarr's metadata profile, then try again.`)}}
+ await lapi('/album/monitor',{method:'PUT',body:JSON.stringify({albumIds:[x.id],monitored:true})});await lapi('/command',{method:'POST',body:JSON.stringify({name:'AlbumSearch',albumIds:[x.id]})});return x}
+
+/* album page for an album not in Lidarr yet */
+V.lnew=async fid=>{if(lNeed())return;setView(lhead('Album','Loading…'),'#1d3b4a');
+ try{let al=LALB.get(fid);if(!al){const r=await lapi('/album/lookup?term='+encodeURIComponent('lidarr:'+fid));al=r[0];if(al)LALB.set(fid,al)}
+  if(location.hash!=='#lnew-'+fid)return;if(!al)return lFail(new Error('Lidarr could not find that album'),'');if(al.id)return location.replace('#lalb-'+al.id);
+  const cover=limg(al.images,'cover'),artist=al.artist?.artistName||'';const loc=L.albums&&[...L.albums.values()].find(x=>norm(x.title)===norm(al.title)&&norm(x.artist)===norm(artist));
+  setView(`<div class="hero">${heroArt(cover,'album')}<div><div class="kind">${esc(al.albumType||'Album')} • not in Lidarr yet</div><h1 class="big">${esc(al.title)}</h1><div class="meta"><b>${esc(artist)}</b>${albYear(al)?' • '+albYear(al):''}</div></div></div>
+  <div class="sub"><div class="acts" style="flex-wrap:wrap;gap:12px"><button class="btn pri" data-act="laddalb" data-f="${esc(fid)}" style="padding:12px 20px;font-size:15px">${I('dl')} Add album to Lidarr</button>${loc?`<button class="btn" data-act="pa" data-id="${loc.id}">${I('play')} Play from your library</button>`:''}${extLinks(artist+' '+al.title)}</div>
+  <p class="note pad" style="margin-top:-8px">Lidarr adds ${esc(artist)} without monitoring their other albums, then searches for this one.</p><div id="ltr"><div class="pad"><p class="note">Loading tracklist…</p></div></div></div>`,'#1d3b4a');
+  const tr=NATIVE&&NATIVE.mbTracks?await NATIVE.mbTracks(fid).catch(()=>[]):[];const el=$('#ltr');if(!el)return;
+  el.innerHTML=tr.length?ltracks(tr.map(t=>({disc:t.disc,no:t.no,title:t.title,len:t.length,loc:matchItem({t:t.title,a:[artist],al:al.title})})),new Set(tr.map(t=>t.disc)).size>1):'<div class="pad"><p class="note">No tracklist available.</p></div>'}
+ catch(e){lFail(e,'')}};
+ACT.laddalb=async b=>{const al=LALB.get(b.dataset.f);if(!al)return;b.disabled=true;b.lastChild.textContent=' Adding…';
+ try{const x=await addAlbum(al);toast(`Lidarr is searching for ${al.title}`);location.hash='lalb-'+x.id}catch(e){toast(lErr(e),true);b.disabled=false;b.lastChild.textContent=' Add album to Lidarr'}};
+function ltracks(rows,discs){return`<div class="tl na"><div class="thd"><div style="text-align:right">#</div><div>Title</div><div></div>${I('clock')}</div>${rows.map(r=>`<div class="tr ${r.loc?'':'ghost'}" ${r.loc?`data-k="${r.loc.i}"`:''}><div class="num"><span>${discs?r.disc+'-':''}${r.no||''}</span>${r.loc?`<button class="rp" data-act="playk" data-k="${r.loc.i}" aria-label="Play">${I('play')}</button>`:''}</div><div class="ti"><div style="min-width:0"><div class="tt">${esc(r.title)}</div><div class="ta">${r.loc?'<span class="tag g">In your library</span>':r.state||''}</div></div></div><div></div><div class="du">${r.len?fmt(r.len):''}</div></div>`).join('')}</div>`}
+
+/* album page for an album in Lidarr */
+V.lalb=async id=>{if(lNeed())return;setView(lhead('Album','Loading…'),'#1d3b4a');
+ try{const[al,tr]=await Promise.all([lapi('/album/'+encodeURIComponent(id)),lapi('/track?albumId='+encodeURIComponent(id))]);if(location.hash!=='#lalb-'+id)return;
+  const artist=al.artist?.artistName||'',cover=limg(al.images,'cover'),st=al.statistics||{};const have=tr.filter(t=>t.hasFile).length;
+  const loc=L.albums&&[...L.albums.values()].find(x=>norm(x.title)===norm(al.title)&&norm(x.artist)===norm(artist));
+  setView(`<div class="hero">${heroArt(cover,'album')}<div><div class="kind">${esc(al.albumType||'Album')} in Lidarr ${al.monitored?'<span class="tag g">Monitored</span>':'<span class="tag">Not monitored</span>'}</div><h1 class="big">${esc(al.title)}</h1><div class="meta"><b><a href="#lartist-${al.artistId}">${esc(artist)}</a></b>${albYear(al)?' • '+albYear(al):''} • ${have} of ${tr.length} tracks downloaded</div></div></div>
+  <div class="sub"><div class="acts" style="flex-wrap:wrap;gap:12px">${loc?`<button class="bigplay" data-act="pa" data-id="${loc.id}" aria-label="Play">${I('play')}</button>`:''}<button class="btn" data-act="lalsearch" data-id="${al.id}">${I('search')} Search for this album</button><button class="btn" data-act="lalbmon" data-id="${al.id}" data-on="${al.monitored?1:0}">${al.monitored?'Stop monitoring':'Monitor album'}</button>${have<tr.length?extLinks(artist+' '+al.title):''}</div>
+  ${ltracks(tr.sort((a,b)=>(a.mediumNumber-b.mediumNumber)||(parseInt(a.trackNumber||a.absoluteTrackNumber)||0)-(parseInt(b.trackNumber||b.absoluteTrackNumber)||0)).map(t=>({disc:t.mediumNumber,no:t.trackNumber||t.absoluteTrackNumber,title:t.title,len:Math.round((t.duration||0)/1000),loc:matchItem({t:t.title,a:[artist],al:al.title}),state:t.hasFile?'<span class="tag g">Downloaded</span>':al.monitored?'<span class="tag r">Missing</span>':''})),new Set(tr.map(t=>t.mediumNumber)).size>1)}</div>`,'#1d3b4a')}
+ catch(e){lFail(e,'lidarr')}};
+ACT.lalbmon=async b=>{const on=b.dataset.on!=='1';b.disabled=true;try{await lapi('/album/monitor',{method:'PUT',body:JSON.stringify({albumIds:[+b.dataset.id],monitored:on})});toast(on?'Album monitored':'Stopped monitoring');route()}catch(e){toast(lErr(e),true);b.disabled=false}};
 let LOOKUP=[];ACT.ladd=a=>addArtistDialog(LOOKUP[+a.dataset.i]);
 
 V.library=()=>{const tab=lsGet('tl.libtab','albums');const tabs=['albums','artists','songs','playlists'];let body='';
@@ -673,7 +863,7 @@ V.library=()=>{const tab=lsGet('tl.libtab','albums');const tabs=['albums','artis
   body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:#242424;border:1px solid #3e3e3e;padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div class="grid" style="margin-top:12px">${al.slice(0,600).map(a=>albumCard(a)).join('')}</div></div>`}
  else if(tab==='artists')body=`<div class="pad"><div class="grid" style="margin-top:12px">${[...L.artists.values()].filter(a=>a.albums.length).sort((a,b)=>a.name.localeCompare(b.name)).map(artistCard).join('')}</div></div>`;
  else if(tab==='songs'){const all=L.list.slice().sort((a,b)=>a.artist.localeCompare(b.artist)||a.album_.title.localeCompare(b.album_.title)||(a.disc-b.disc)||(a.track-b.track));body=`<div style="margin-top:12px">${trackList(all,{name:'all',limit:300})}</div>`}
- else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Liked Songs</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=p.keys.map(k=>L.byKey.get(k)?.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(p.keys.length)}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div></div></div>`;
+ else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Liked Songs</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(plCount(p))}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div></div></div>`;
  setView(`${banner()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Your Library</h1><p class="note" style="margin:4px 0 0">${L.list.length.toLocaleString()} songs • ${L.albums.size.toLocaleString()} albums • ${[...L.artists.values()].filter(a=>a.albums.length).length.toLocaleString()} artists</p></div><div class="tabs">${tabs.map(t=>`<button class="chip ${t===tab?'on':''}" data-act="libtab" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>${body}`,'#333');
  const sel=$('#albsort');if(sel){sel.value=lsGet('tl.albsort','recent');sel.onchange=()=>{lsSet('tl.albsort',sel.value);V.library()}}};
 ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);V.library()};ACT.newpl=()=>newPlaylist();
@@ -730,21 +920,66 @@ async function artistLidarr(a){try{const la=(await lArtists()).find(x=>norm(x.ar
   const st=la.statistics||{};el.innerHTML=`<a class="btn" href="#lartist-${la.id}">${I('radar')} Lidarr: ${st.trackFileCount??0}/${st.totalTrackCount??st.trackCount??0} tracks</a>`}catch{}}
 ACT.lfind=a=>{$('#q').value=a.dataset.n;location.hash='search'};
 
+/* ---------- Wrapped ---------- */
+const wrapYear=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear():d.getMonth()===0?d.getFullYear()-1:0};
+function wrapCard(){const y=wrapYear();if(!y)return'';return`<a class="wrapcard" href="#wrapped-${y}"><span><small>Your year in music</small><b>Your ${y} Wrapped is here</b></span><span class="btn w">${I('play')} Let’s go</span></a>`}
+async function wrapData(y){const all=((await db.all('listens'))||[]).filter(l=>new Date(l.ts).getFullYear()===y);if(!all.length)return null;
+ const by=(f,w)=>{const m=new Map();for(const l of all){const k=f(l);if(!k)continue;const e=m.get(k)||{k,n:0,secs:0,l};e.n++;e.secs+=l.secs;m.set(k,e)}return[...m.values()].sort(w==='secs'?(a,b)=>b.secs-a.secs:(a,b)=>b.n-a.n||b.secs-a.secs)};
+ const songs=by(l=>l.key),artists=by(l=>l.artist,'secs'),albums=by(l=>l.ak),genres=by(l=>l.genre,'secs');
+ const secs=all.reduce((s,l)=>s+l.secs,0),hours=Array(24).fill(0),days=Array(7).fill(0),dayset=new Set();
+ for(const l of all){const d=new Date(l.ts);hours[d.getHours()]+=l.secs;days[d.getDay()]+=l.secs;dayset.add(d.toDateString())}
+ const ds=[...dayset].map(x=>new Date(x).getTime()).sort((a,b)=>a-b);let streak=1,run=1;for(let i=1;i<ds.length;i++){run=Math.round((ds[i]-ds[i-1])/864e5)===1?run+1:1;streak=Math.max(streak,run)}
+ const first=all.reduce((a,b)=>a.ts<b.ts?a:b);
+ return{y,n:all.length,mins:Math.round(secs/60),songs,artists,albums,genres,hour:hours.indexOf(Math.max(...hours)),day:days.indexOf(Math.max(...days)),streak:ds.length?streak:0,daysListened:dayset.size,first,since:ds[0]}}
+const artImg=name=>{const a=L.artists.get(norm(name));return a?(a.img||a.cover):''};
+const songImg=e=>L.byKey.get(e.l.key)?.album_.cover||'';
+let WR=null,WI=0;
+V.wrapped=async y=>{y=+y||new Date().getFullYear();setView(`<div class="empty"><h1>Wrapping up ${y}…</h1></div>`,'#3a1f22');
+ const d=await wrapData(y);if(location.hash!=='#wrapped-'+y)return;
+ if(!d){setView(`<div class="empty"><h1>No ${y} listening yet</h1><p>Tracklight builds your Wrapped from what you play. Songs count after 30 seconds, and everything stays on this PC.</p><a class="btn pri" href="#home">Start listening</a></div>`,'#3a1f22');return}
+ const hourName=h=>h<5?'the small hours':h<12?'the morning':h<17?'the afternoon':h<21?'the evening':'late at night';
+ const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const list=(arr,f)=>`<ol class="wl">${arr.slice(0,5).map((e,i)=>`<li><span>${i+1}</span>${f(e)}</li>`).join('')}</ol>`;
+ const ts=d.songs[0],ta=d.artists[0],tal=d.albums[0],tg=d.genres[0];const sinceTxt=new Date(d.since).toLocaleDateString(undefined,{day:'numeric',month:'long'});
+ WR=[
+  {c:'#f03a4c',h:`<small>Tracklight Wrapped</small><h1>Your ${y}<br>in music</h1><p>${d.n.toLocaleString()} plays since ${sinceTxt}. Let’s see what you were into.</p>`},
+  {c:'#111',h:`<small>Time well spent</small><h1 class="num">${d.mins.toLocaleString()}</h1><p>minutes of music${d.mins>=1440?`. That’s ${(d.mins/1440).toFixed(1)} whole days.`:'.'} You listened on ${d.daysListened} different day${d.daysListened>1?'s':''}.</p>`},
+  {c:'#1f4fd6',h:`<small>Your top song</small>${songImg(ts)?`<img class="wimg" src="${esc(songImg(ts))}" alt="">`:''}<h1>${esc(ts.l.title)}</h1><p>${esc(ts.l.artist)} • played ${ts.n} time${ts.n>1?'s':''}</p>`},
+  {c:'#0e7a5f',h:`<small>Your top songs</small>${list(d.songs,e=>`<b>${esc(e.l.title)}</b><em>${esc(e.l.artist)}</em>`)}`},
+  {c:'#8a2be2',h:`<small>Your top artist</small>${artImg(ta.k)?`<img class="wimg" src="${esc(artImg(ta.k))}" alt="">`:''}<h1>${esc(ta.k)}</h1><p>${Math.round(ta.secs/60).toLocaleString()} minutes together. ${d.artists.length>1?`You played ${d.artists.length} artists in all.`:''}</p>`},
+  {c:'#d65a1f',h:`<small>Your top artists</small>${list(d.artists,e=>`<b>${esc(e.k)}</b><em>${Math.round(e.secs/60)} min</em>`)}`},
+  {c:'#111',h:`<small>Your album of the year</small>${L.albums&&[...L.albums.values()].find(a=>a.key===tal.k)?.cover?`<img class="wimg" src="${esc([...L.albums.values()].find(a=>a.key===tal.k).cover)}" alt="">`:''}<h1>${esc(tal.l.album)}</h1><p>${esc(tal.l.artist)} • ${tal.n} plays</p>`},
+  ...(tg?[{c:'#c2185b',h:`<small>Your top genre</small><h1>${esc(tg.k)}</h1><p>${Math.round(tg.secs/(d.mins*60)*100)}% of your listening${d.genres[1]?`, followed by ${esc(d.genres[1].k)}${d.genres[2]?` and ${esc(d.genres[2].k)}`:''}`:''}.</p>`}]:[]),
+  {c:'#1d3b4a',h:`<small>How you listen</small><h1>${DAYS[d.day]}s,<br>${hourName(d.hour)}</h1><p>That’s when the music was on most. Your longest streak was ${d.streak} day${d.streak>1?'s':''} in a row.</p>`},
+  {c:'#f03a4c',sum:1,h:`<small>Your ${y} Wrapped</small><div class="wsum"><div><h4>Top artists</h4>${list(d.artists,e=>`<b>${esc(e.k)}</b>`)}</div><div><h4>Top songs</h4>${list(d.songs,e=>`<b>${esc(e.l.title)}</b>`)}</div><div><h4>Minutes listened</h4><p class="big2">${d.mins.toLocaleString()}</p></div><div><h4>Top genre</h4><p class="big2">${esc(tg?tg.k:'—')}</p></div></div>
+   <button class="btn w" data-act="wrapplist" data-y="${y}">${I('plus')} Save my top songs as a playlist</button>`}];
+ WD=d;WI=0;wrapShow()};
+let WD=null;
+function wrapShow(){const s=WR[WI];setView(`<div id="wrap" style="--c:${s.c}"><div class="wbars">${WR.map((_,i)=>`<i class="${i<WI?'done':i===WI?'on':''}"></i>`).join('')}</div>
+ <button class="wnav wprev" data-act="wprev" aria-label="Previous"></button><button class="wnav wnext" data-act="wnext" aria-label="Next"></button><div class="wslide">${s.h}</div>
+ <div class="wfoot"><button class="btn" data-act="wprev" ${WI?'':'disabled'}>Back</button><span class="note">${WI+1} of ${WR.length}</span>${WI<WR.length-1?`<button class="btn w" data-act="wnext">Next</button>`:`<a class="btn" href="#home">Done</a>`}</div></div>`,s.c)}
+ACT.wnext=()=>{if(WI<WR.length-1){WI++;wrapShow()}};ACT.wprev=()=>{if(WI>0){WI--;wrapShow()}};
+ACT.wrapplist=b=>{if(!WD)return;const keys=WD.songs.slice(0,50).map(e=>e.k).filter(k=>L.byKey.has(k));const p={id:Date.now().toString(36),name:`Your Top Songs ${WD.y}`,keys,created:Date.now()};playlists.push(p);savePl();renderLib();toast(`Saved ${songs_(keys.length)} to “${p.name}”`);location.hash='playlist-'+p.id};
+document.addEventListener('keydown',e=>{if(!location.hash.startsWith('#wrapped')||e.target.closest('input'))return;if(e.key==='ArrowRight'){e.stopImmediatePropagation();ACT.wnext()}else if(e.key==='ArrowLeft'){e.stopImmediatePropagation();ACT.wprev()}},true);
+
 V.liked=()=>{const list=[...liked].map(k=>L.byKey.get(k)).filter(Boolean).reverse();
  setView(`<div class="hero" style="--c:#4527c9"><div class="art liked-th">${I('heartf')}</div><div><div class="kind">Playlist</div><h1 class="big">Liked Songs</h1><div class="meta">${songs_(list.length)}</div></div></div>
  <div class="sub"><div class="acts"><button class="bigplay" data-act="big" data-ctx="liked" aria-label="Play">${I('play')}</button><button class="ib" data-act="bigshuf" data-ctx="liked" aria-label="Shuffle play">${I('shuffle')}</button></div>
  ${list.length?trackList(list,{name:'liked'}):'<div class="pad"><p class="note">Songs you like will appear here. Tap the heart on any song.</p></div>'}</div>`,'#4527c9')};
-V.playlist=id=>{const p=playlists.find(x=>x.id===id);if(!p)return notFound();const list=p.keys.map(k=>L.byKey.get(k)).filter(Boolean);const c=list.find(t=>t.album_.cover)?.album_;
- setView(`<div class="hero">${heroArt(c?.cover,'list')}<div><div class="kind">Playlist</div><h1 class="big">${esc(p.name)}</h1><div class="meta">${songs_(list.length)}${list.length?', '+fmtLong(list.reduce((s,t)=>s+(t.duration||0),0)):''}</div></div></div>
+V.playlist=id=>{const p=playlists.find(x=>x.id===id);if(!p)return notFound();const list=plTracks(p);const c=list.find(t=>t.album_.cover)?.album_;
+ const miss=(p.items||[]).filter(it=>!matchItem(it));
+ setView(`<div class="hero">${heroArt(c?.cover,'list')}<div><div class="kind">Playlist</div><h1 class="big">${esc(p.name)}</h1><div class="meta">${p.items?`${p.src==='spotify'?'Imported from Spotify • ':''}${list.length} of ${songs_(plCount(p))} in your library`:songs_(list.length)}${list.length?', '+fmtLong(list.reduce((s,t)=>s+(t.duration||0),0)):''}</div></div></div>
  <div class="sub"><div class="acts"><button class="bigplay" data-act="big" data-ctx="pl:${esc(p.id)}" aria-label="Play">${I('play')}</button><button class="ib" data-act="bigshuf" data-ctx="pl:${esc(p.id)}" aria-label="Shuffle play">${I('shuffle')}</button><button class="ib" data-act="plmenu" data-id="${esc(p.id)}" aria-label="Playlist options">${I('dots')}</button></div>
- ${list.length?trackList(list,{name:'pl:'+p.id}):'<div class="pad"><p class="note">Add songs from anywhere: right-click a song and choose “Add to '+esc(p.name)+'”.</p></div>'}</div>`,c?.color||'#3a3a3a')};
+ ${list.length?trackList(list,{name:'pl:'+p.id}):p.items?'':'<div class="pad"><p class="note">Add songs from anywhere: right-click a song and choose “Add to '+esc(p.name)+'”.</p></div>'}
+ ${miss.length?missingSection(p,miss):''}</div>`,c?.color||'#3a3a3a')};
 ACT.plmenu=(b)=>{const r=b.getBoundingClientRect();plMenu({clientX:r.left,clientY:r.bottom+4},b.dataset.id)};
 
 V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Settings</h1></div>
  <div class="panel"><h3>Music folders</h3>
-  <div id="roots">${L.roots.length?L.roots.map((r,i)=>`<div class="lrow" style="margin:0;padding:8px 0"><div class="th">${I('folder')}</div><div><div class="t">${esc(r.name)}</div>${r.path?`<div class="m">${esc(r.path)}</div>`:''}</div><div class="act"><button class="btn" data-act="rmroot" data-i="${i}">Remove</button></div></div>`).join(''):`<p class="note">${L.mode==='files'?'Using a folder picked this session.':'No folder yet.'}</p>`}</div>
+  <div id="roots">${L.roots.length?L.roots.map((r,i)=>`<div class="lrow" style="margin:0;padding:8px 0"><div class="th">${I('folder')}</div><div style="min-width:0"><div class="t">${esc(r.name)}</div>${r.path?`<div class="m">${r.offline?'<span class="tag r">Can’t reach right now</span>':''}${esc(r.path)}${NATIVE?` • ${songs_(L.list.filter(t=>t.path.startsWith(r.name+'/')).length)}`:''}</div>`:''}</div><div class="act"><button class="btn" data-act="rmroot" data-i="${i}">Remove</button></div></div>`).join(''):`<p class="note">${L.mode==='files'?'Using a folder picked this session.':'No folder yet.'}</p>`}</div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="addf">${I('plus')} Add folder</button><button class="btn" data-act="rescan" ${L.roots.length||L.mode==='files'?'':'disabled'}>${I('refresh')} Rescan</button><button class="btn" data-act="clearcache">Clear cached tags and artwork</button></div>
-  <p class="note" style="margin-top:16px">${NATIVE?'Tracklight remembers these folders and checks them for new music every time it starts. A network share or mapped drive works too, such as your NAS music share.':hasFSA?'This browser remembers your folders between visits; it may ask you to allow access again after a restart.':'This browser cannot remember folders, so you pick your music folder each time you open Tracklight (tags and artwork stay cached, so rescans are quick). In Brave, turn on brave://flags/#file-system-access-api to have it remember. Chrome and Edge remember it already.'} Point it at the folder Lidarr imports into, such as your NAS music share, and new downloads appear after a rescan.</p></div>
+  ${NATIVE?`<form id="netf" style="margin-top:20px"><div class="field" style="margin-bottom:8px"><label for="netp">Add a network path</label><div style="display:flex;gap:8px"><input id="netp" placeholder="\\\\192.168.1.102\\music" autocomplete="off" spellcheck="false"><button class="btn">Add</button></div></div><p id="neterr" class="err" style="margin:0"></p></form>`:''}
+  <p class="note" style="margin-top:16px">${NATIVE?'Add as many folders as you like: local folders, mapped drives or network shares. Tracklight remembers them and checks them for new music every time it starts. If a share is offline, its songs stay in your library until it is back.':hasFSA?'This browser remembers your folders between visits; it may ask you to allow access again after a restart.':'This browser cannot remember folders, so you pick your music folder each time you open Tracklight (tags and artwork stay cached, so rescans are quick). In Brave, turn on brave://flags/#file-system-access-api to have it remember. Chrome and Edge remember it already.'} Point it at the folder Lidarr imports into, such as your NAS music share, and new downloads appear after a rescan.</p></div>
  ${NATIVE?`<div class="panel"><h3>Artwork</h3>
   <label class="chk"><input type="checkbox" id="oart" ${S.onlineArt!==false?'checked':''}> Find missing album covers and artist photos online</label>
   <p class="note" style="margin:-6px 0 16px">Covers come from your files and album folders first. Anything still missing is looked up on MusicBrainz and the Cover Art Archive, then Deezer. Only artist and album names are sent. Albums with no match are tried again after two weeks.</p>
@@ -755,10 +990,14 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
   <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn pri">Save and test</button>${S.lidarrUrl?'<button type="button" class="btn" data-act="ldisc">Disconnect</button>':''}<span id="lres" class="note"></span></div></form></div>
  ${NATIVE&&NATIVE.update?`<div class="panel"><h3>Updates</h3><p class="note" style="margin:0 0 8px">Tracklight ${esc(APPV)}. New versions download from GitHub automatically and install when you restart.</p><p id="updst" class="note" style="margin:0 0 12px">${esc(updText())}</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" data-act="updcheck">${I('refresh')} Check for updates</button><button class="btn pri" data-act="updinstall" id="updnow" ${UPD.state==='ready'?'':'hidden'}>Restart to update</button></div></div>`:''}
+ ${NATIVE&&NATIVE.integ?accountPanels():''}
+ <div class="panel"><h3>Wrapped</h3><p class="note" style="margin:0 0 12px">Tracklight keeps a private record of what you play on this PC, and every December turns it into your year in music. Songs count once you have listened for 30 seconds.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn pri" href="#wrapped-${new Date().getFullYear()}">${I('play')} Your ${new Date().getFullYear()} so far</a>${new Date().getMonth()===0?`<a class="btn" href="#wrapped-${new Date().getFullYear()-1}">${new Date().getFullYear()-1} Wrapped</a>`:''}</div></div>
  <div class="panel"><h3>Keyboard</h3><p class="note" style="margin:0">Space play or pause • ← → skip 5 seconds • Shift ← → previous or next song • / search • Double-click or Enter on a song to play it • Right-click songs and albums for more.</p></div>`,'#2b2b2b');
+ wireAccounts();
+ if($('#netf'))$('#netf').onsubmit=async e=>{e.preventDefault();$('#neterr').textContent='Checking…';try{const p=await NATIVE.checkFolder($('#netp').value);$('#neterr').textContent='';await addRoot(p)}catch(err){$('#neterr').textContent=ipcMsg(err)}};
  $('#lf').onsubmit=async e=>{e.preventDefault();S.lidarrUrl=$('#lu').value.trim().replace(/\/+$/,'');S.lidarrKey=$('#lk').value.trim();saveS();lCache={};const r=$('#lres');r.className='note';r.textContent='Connecting…';
   try{const s=await lapi('/system/status');r.textContent=`Connected to Lidarr ${s.version}`;r.style.color='var(--acc)'}catch(err){r.className='err';r.textContent=lErr(err)}}};
-ACT.rmroot=async a=>{L.roots.splice(+a.dataset.i,1);await db.put('handles',NATIVE?'nroots':'roots',L.roots);if(!L.roots.length){L.mode='none';await db.del('handles','snapshot');await build([],false)}else scan();V.settings()};
+ACT.rmroot=async a=>{L.roots.splice(+a.dataset.i,1);await db.put('handles',NATIVE?'nroots':'roots',NATIVE?L.roots.map(({name,path})=>({name,path})):L.roots);if(!L.roots.length){L.mode='none';await db.del('handles','snapshot');await build([],false)}else scan();V.settings()};
 ACT.artnow=()=>artTask(true);
 ACT.updcheck=()=>NATIVE.update.check();ACT.updinstall=()=>NATIVE.update.install();
 document.addEventListener('change',e=>{if(e.target.id==='oart'){S.onlineArt=e.target.checked;saveS();if(S.onlineArt)artTask()}});
@@ -810,7 +1049,7 @@ V.lartist=async id=>{if(lNeed())return;setView(lhead('Lidarr','Loading…'),'#1d
   ${keys.map(k=>`<div class="pad"><h2>${esc(k)}s</h2></div>`+groups[k].map(al=>{const s=al.statistics||{},tot=s.totalTrackCount||s.trackCount||0,have=s.trackFileCount||0;const src=limg(al.images,'cover');
    const la=loc?.albums.find(x=>norm(x.title)===norm(al.title));const rel=al.releaseDate&&new Date(al.releaseDate)>new Date();
    const state=rel?'<span class="tag">Unreleased</span>':!tot?'':have>=tot?'<span class="tag g">Complete</span>':have?'<span class="tag o">Partial</span>':al.monitored?'<span class="tag r">Missing</span>':'';
-   return`<div class="lrow"><div class="th">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:I('album')}</div><div style="min-width:0"><div class="t">${esc(al.title)}</div><div class="m">${state}${esc(niceDate(al.releaseDate))} • ${have}/${tot} tracks</div></div>
+   return`<div class="lrow"><div class="th">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:I('album')}</div><div style="min-width:0"><div class="t"><a href="#lalb-${al.id}">${esc(al.title)}</a></div><div class="m">${state}${esc(niceDate(al.releaseDate))} • ${have}/${tot} tracks</div></div>
    <div class="act">${la?`<button class="btn" data-act="pa" data-id="${la.id}">${I('play')} Play</button>`:extLinks(a.artistName+' '+al.title,true)}<button class="btn" data-act="lalsearch" data-id="${al.id}" title="Search for this album">${I('search')}<span>Search</span></button><button class="sw ${al.monitored?'on':''}" data-act="lalmon" data-id="${al.id}" role="switch" aria-checked="${al.monitored}" aria-label="Monitor ${esc(al.title)}"></button></div></div>`}).join('')).join('')}</div>`,'#1d3b4a')}
  catch(e){lFail(e,'lidarr')}};
 let LART=null;
@@ -870,9 +1109,9 @@ async function addArtistDialog(r){if(!r)return;modal(`<h3>Add ${esc(r.artistName
 function notFound(){setView(`<div class="empty"><h1>Not found</h1><p>This item is not in your library anymore.</p><a class="btn" href="#home">Go home</a></div>`)}
 let lastRoute='';
 function route(keep){const h=location.hash.slice(1)||'home';const i=h.indexOf('-');const v=i>0?h.slice(0,i):h,id=i>0?h.slice(i+1):'';
- if(keep&&['lidarr','lwanted','lqueue','lcal','lartist','settings'].includes(v)&&lastRoute===h)return;
+ if(keep&&['lidarr','lwanted','lqueue','lcal','lartist','lalb','lnew','settings','wrapped'].includes(v)&&lastRoute===h)return;
  document.body.className=document.body.className.replace(/\bv-\S+/g,'').trim();document.body.classList.add('v-'+v);
- $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===v||(a.dataset.nav==='lidarr'&&/^l(idarr|wanted|queue|cal|artist)$/.test(v))));
+ $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav===v||(a.dataset.nav==='lidarr'&&/^l(idarr|wanted|queue|cal|artist|alb|new)$/.test(v))));
  const fn=V[v]||V.home;if(!keep||lastRoute!==h)$('#main').scrollTop=0;lastRoute=h;fn(id);markActiveLib();
  if(v==='search'&&!keep)setTimeout(()=>$('#q').focus(),0)}
 addEventListener('hashchange',()=>route());

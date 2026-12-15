@@ -6,6 +6,11 @@ A Spotify-style desktop music player for your own music library, with Lidarr bui
 - Liked songs, playlists, queue, shuffle and repeat, Windows media controls
 - Lidarr: search and add artists, monitor albums, wanted list, download queue, upcoming releases
 - Plays to speakers on your network: Google Cast and DLNA/UPnP (including Sonos)
+- Imports Spotify playlists and gets the missing songs through Lidarr
+- Search artists, albums and songs to add to Lidarr
+- Discord Rich Presence and Last.fm scrobbling
+- A yearly Wrapped from your own listening history, kept on your PC
+- Local folders, mapped drives and network shares
 - Updates itself from this repository's GitHub releases
 
 ## Building
