@@ -1,0 +1,31 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('tracklight', {
+  pickFolder: () => ipcRenderer.invoke('pick-folder'),
+  walk: root => ipcRenderer.invoke('walk', root),
+  meta: abs => ipcRenderer.invoke('meta', abs),
+  readFile: abs => ipcRenderer.invoke('read-file', abs),
+  http: (url, opt) => ipcRenderer.invoke('http', url, opt || {}),
+  albumArt: (artist, album) => ipcRenderer.invoke('album-art', artist, album),
+  artistArt: name => ipcRenderer.invoke('artist-art', name),
+  pickImage: () => ipcRenderer.invoke('pick-image'),
+  version: () => ipcRenderer.invoke('app-version'),
+  update: {
+    get: () => ipcRenderer.invoke('update-get'),
+    check: () => ipcRenderer.invoke('update-check'),
+    install: () => ipcRenderer.invoke('update-install'),
+    onStatus: cb => ipcRenderer.on('update-status', (_e, d) => cb(d))
+  },
+  cast: {
+    discover: () => ipcRenderer.invoke('cast-discover'),
+    select: id => ipcRenderer.invoke('cast-select', id),
+    load: m => ipcRenderer.invoke('cast-load', m),
+    play: () => ipcRenderer.invoke('cast-play'),
+    pause: () => ipcRenderer.invoke('cast-pause'),
+    seek: t => ipcRenderer.invoke('cast-seek', t),
+    volume: v => ipcRenderer.invoke('cast-volume', v),
+    stop: () => ipcRenderer.invoke('cast-stop'),
+    onDevices: cb => ipcRenderer.on('cast-devices', (_e, d) => cb(d)),
+    onStatus: cb => ipcRenderer.on('cast-status', (_e, d) => cb(d))
+  }
+});

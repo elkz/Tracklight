@@ -1,0 +1,16 @@
+# Builds app/index.html from src/app.html: inlines jsmediatags and bundles the Figtree font for offline use.
+import shutil, os
+root = os.path.dirname(os.path.abspath(__file__))
+os.chdir(root)
+src = open('src/app.html', encoding='utf-8').read()
+lib = open('node_modules/jsmediatags/dist/jsmediatags.min.js', encoding='utf-8').read().replace('</script', '<\\/script')
+os.makedirs('app/fonts', exist_ok=True)
+ff = ''
+for w in (400, 500, 600, 700, 800, 900):
+    f = f'figtree-latin-{w}-normal.woff2'
+    shutil.copy(f'node_modules/@fontsource/figtree/files/{f}', 'app/fonts/' + f)
+    ff += f"@font-face{{font-family:Figtree;font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{f}) format('woff2')}}\n"
+link = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">'
+assert link in src
+open('app/index.html', 'w', encoding='utf-8').write(src.replace(link, '<style>' + ff + '</style>').replace('/*@@TAGS@@*/', lib))
+print('built app/index.html')
