@@ -6,8 +6,8 @@ rm -rf dist
 npx electron-builder --win dir --x64 > /tmp/eb.log 2>&1
 printf 'owner: elkz\nrepo: Tracklight\nprovider: github\nupdaterCacheDirName: tracklight-updater\n' > dist/win-unpacked/resources/app-update.yml
 node seticon.js
-N=~/.cache/electron-builder/nsis/nsis-3.0.4.1
-NSISDIR=$N $N/linux/makensis -V2 -DVER=$VER installer.nsi
+if command -v makensis >/dev/null; then makensis -V2 -DVER=$VER installer.nsi
+else N=~/.cache/electron-builder/nsis/nsis-3.0.4.1; NSISDIR=$N $N/linux/makensis -V2 -DVER=$VER installer.nsi; fi
 EXE=dist/Tracklight-Setup-$VER.exe
 node_modules/app-builder-bin/linux/x64/app-builder blockmap --input $EXE --output $EXE.blockmap > dist/blockmap.json
 node -e "
