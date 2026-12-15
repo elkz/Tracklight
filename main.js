@@ -5,6 +5,7 @@ const fsp = require('fs/promises');
 const { pathToFileURL } = require('url');
 const mm = require('music-metadata');
 const cast = require('./cast');
+const integ = require('./integrations');
 const { autoUpdater } = require('electron-updater');
 
 const AUDIO = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|aiff?)$/i;
@@ -40,10 +41,13 @@ function createWindow() {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); setupUpdates(); });
 cast.init((ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); });
-app.on('before-quit', () => { cast.stop().catch(() => {}); });
+app.on('before-quit', () => { cast.stop().catch(() => {}); integ.dcStop().catch(() => {}); });
 
 /* Speakers on the network */
 ipcMain.handle('cast-discover', () => cast.discover());
+/* Spotify, Discord, Last.fm */
+for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble'])
+  ipcMain.handle('integ-' + n, (_e, ...a) => integ[n](...a));
 ipcMain.handle('cast-select', (_e, id) => cast.select(id));
 ipcMain.handle('cast-load', (_e, m) => cast.load(m));
 ipcMain.handle('cast-play', () => cast.play());
@@ -58,6 +62,25 @@ ipcMain.handle('pick-folder', async () => {
   if (process.env.TL_TEST_FOLDER) return process.env.TL_TEST_FOLDER;
   const r = await dialog.showOpenDialog(win, { title: 'Choose your music folder', properties: ['openDirectory'] });
   return r.canceled ? null : r.filePaths[0];
+});
+
+/* Check a typed folder or network path, e.g. \\NAS\Music */
+ipcMain.handle('check-folder', async (_e, p) => {
+  p = String(p || '').trim().replace(/^["']|["']$/g, '');
+  if (process.platform === 'win32' && p.startsWith('//')) p = p.replace(/\//g, '\\');
+  if (!p) throw new Error('Type a folder or network path');
+  try {
+    const st = await fsp.stat(p);
+    if (!st.isDirectory()) throw Object.assign(new Error(), { code: 'ENOTDIR' });
+    await fsp.readdir(p);
+    return path.resolve(p);
+  } catch (e) {
+    const c = e.code;
+    throw new Error(c === 'ENOENT' ? `Can't find ${p}. Check the spelling, and that the share name is right.`
+      : c === 'ENOTDIR' ? `${p} is a file, not a folder.`
+      : c === 'EACCES' || c === 'EPERM' || c === 'UNKNOWN' ? `Windows wouldn't let Tracklight read ${p}. Open it once in File Explorer, sign in and tick "Remember my credentials", then try again.`
+      : `Can't reach ${p} right now (${c || e.message}). Check the NAS is on and connected to the network.`);
+  }
 });
 
 /* List audio files and cover images under a folder */
@@ -182,3 +205,17 @@ ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.handle('update-get', () => upd);
 ipcMain.handle('update-check', async () => { if (!app.isPackaged) return updSend('error', { message: 'Updates only work in the installed app' }); await autoUpdater.checkForUpdates().catch(() => {}); });
 ipcMain.handle('update-install', () => { setImmediate(() => { cast.stop().catch(() => {}); autoUpdater.quitAndInstall(true, true); }); });
+
+/* ---------- Song search (Deezer) and album tracklists (MusicBrainz) for "Get new music" ---------- */
+ipcMain.handle('dz-tracks', async (_e, q) => {
+  const j = await getJson(`${ART.dz}/search/track?q=${encodeURIComponent(q)}&limit=25`);
+  return ((j && j.data) || []).map(t => ({ title: t.title, artist: t.artist && t.artist.name, album: t.album && t.album.title, cover: t.album && (t.album.cover_medium || t.album.cover), duration: t.duration || 0 }));
+});
+ipcMain.handle('mb-tracks', async (_e, rgid) => {
+  if (!/^[0-9a-f-]{36}$/i.test(rgid)) return [];
+  const j = await mbJson(`${ART.mb}/ws/2/release?release-group=${rgid}&inc=recordings+media&fmt=json&limit=25`);
+  const rels = ((j && j.releases) || []).filter(r => (r.media || []).some(m => (m.tracks || []).length));
+  const rel = rels.find(r => r.status === 'Official' && /GB|XE|XW|US/.test(r.country || '')) || rels.find(r => r.status === 'Official') || rels[0];
+  if (!rel) return [];
+  return rel.media.flatMap((m, mi) => (m.tracks || []).map(t => ({ disc: m.position || mi + 1, no: t.position || 0, title: t.title, length: Math.round((t.length || 0) / 1000) })));
+});

@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('tracklight', {
   pickFolder: () => ipcRenderer.invoke('pick-folder'),
   walk: root => ipcRenderer.invoke('walk', root),
+  checkFolder: p => ipcRenderer.invoke('check-folder', p),
   meta: abs => ipcRenderer.invoke('meta', abs),
   readFile: abs => ipcRenderer.invoke('read-file', abs),
   http: (url, opt) => ipcRenderer.invoke('http', url, opt || {}),
@@ -16,6 +17,10 @@ contextBridge.exposeInMainWorld('tracklight', {
     install: () => ipcRenderer.invoke('update-install'),
     onStatus: cb => ipcRenderer.on('update-status', (_e, d) => cb(d))
   },
+  integ: Object.fromEntries(['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble']
+    .map(n => [n, (...a) => ipcRenderer.invoke('integ-' + n, ...a)])),
+  dzTracks: q => ipcRenderer.invoke('dz-tracks', q),
+  mbTracks: id => ipcRenderer.invoke('mb-tracks', id),
   cast: {
     discover: () => ipcRenderer.invoke('cast-discover'),
     select: id => ipcRenderer.invoke('cast-select', id),
