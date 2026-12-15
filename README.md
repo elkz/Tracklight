@@ -18,4 +18,4 @@ npm start        # run it
 npm run dist     # build dist/Tracklight-Setup-<version>.exe, its blockmap and latest.yml
 ```
 
-To release: bump `version` in package.json, run `npm run dist`, then create a GitHub release tagged `v<version>` with the `.exe`, `.exe.blockmap` and `latest.yml` from `dist/`. Installed copies pick it up within a few hours, or straight away from Settings → Updates.
+To release: bump `version` in package.json, add a section to CHANGELOG.md, commit, then push a tag `v<version>`. The Release workflow builds the installer and publishes the GitHub release. Installed copies pick it up within a few hours, or straight away from Settings → Updates.
