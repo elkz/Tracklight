@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.3
+- Paste a Spotify playlist link without signing in: public playlists import up to their first 100 songs (sign in for longer or private playlists). Tracklight finds each missing song's album before asking Lidarr.
+- The Wrapped card only appears once you have some listening to show
+
 ## 1.0.2
 - New red look in place of green
 - Import Spotify playlists: sign in with Spotify, or import a CSV from exportify.app. Songs are matched to your library, and Lidarr can fetch the missing ones by adding the artists and searching only the albums those songs are on. The playlist fills in as downloads arrive.

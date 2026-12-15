@@ -666,15 +666,17 @@ function csvItems(txt){const rows=parseCSV(txt.replace(/^\ufeff/,''));if(rows.le
  return rows.slice(1).map(r=>{let d=+(r[di]||0);if(/ms/.test(h[di]||'')||d>10000)d=d/1000;return{t:(r[ti]||'').trim(),a:[(r[ai]||'').trim()],al:li>=0?(r[li]||'').trim():'',d:Math.round(d)}}).filter(x=>x.t&&x.a[0])}
 function saveImported(name,items){if(/^liked songs$/i.test((name||'').trim()))name='Liked Songs (Spotify)';const p={id:Date.now().toString(36),name:name||'Imported playlist',keys:[],items,src:'spotify',created:Date.now()};playlists.push(p);savePl();renderLib();closeModal();
  const have=items.filter(matchItem).length;toast(`Imported ${songs_(items.length)}: ${have} already in your library`);location.hash='playlist-'+p.id}
-async function importDialog(tab){tab=tab||(S.spClient?'mine':'csv');let st={signedIn:false};try{st=await NATIVE.integ.spStatus()}catch{}
+async function importDialog(tab){tab=tab||(S.spClient?'mine':'link');let st={signedIn:false};try{st=await NATIVE.integ.spStatus()}catch{}
  const tabs=[['mine','Your playlists'],['link','Paste a link'],['csv','CSV file']];
  modal(`<h3>Import a Spotify playlist <button class="ib" data-close aria-label="Close">${I('x')}</button></h3><div class="tabs" style="padding:0 0 16px">${tabs.map(([k,n])=>`<button class="chip ${k===tab?'on':''}" data-itab="${k}">${n}</button>`).join('')}</div><div id="ibody"></div>`);
  $$('[data-itab]').forEach(b=>b.onclick=()=>importDialog(b.dataset.itab));const body=$('#ibody');
  if(tab==='csv'){body.innerHTML=`<p class="note" style="margin:0 0 16px">Export any playlist, including your Liked Songs, at exportify.app, then choose the file here. No Spotify setup needed.</p><div class="field"><label for="csvf">CSV file</label><input type="file" id="csvf" accept=".csv,text/csv"></div><p id="ierr" class="err"></p>`;
   $('#csvf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{saveImported(f.name.replace(/\.csv$/i,'').replace(/_/g,' '),csvItems(await f.text()))}catch(err){$('#ierr').textContent=err.message}};return}
- if(!st.signedIn){body.innerHTML=`<p class="note" style="margin:0 0 16px">To import straight from Spotify, connect your Spotify account in Settings first. Or use the CSV file option, which needs no setup.</p><div class="btns"><button class="btn" data-itab2="csv">Use a CSV file</button><a class="btn pri" href="#settings" data-close>Open Settings</a></div>`;$('[data-itab2]').onclick=()=>importDialog('csv');return}
- if(tab==='link'){body.innerHTML=`<form id="ilf"><div class="field"><label for="ilk">Playlist link</label><input id="ilk" placeholder="https://open.spotify.com/playlist/…" autocomplete="off"></div><p id="ierr" class="err"></p><div class="btns"><button class="btn pri" id="igo">Import</button></div></form>`;$('#ilk').focus();
-  $('#ilf').onsubmit=async e=>{e.preventDefault();const b=$('#igo');b.disabled=true;b.textContent='Importing…';try{const r=await NATIVE.integ.spPlaylist($('#ilk').value);saveImported(r.name,r.items)}catch(err){$('#ierr').textContent=ipcMsg(err);b.disabled=false;b.textContent='Import'}};return}
+ if(tab==='link'){body.innerHTML=`<form id="ilf"><div class="field"><label for="ilk">Playlist link</label><input id="ilk" placeholder="https://open.spotify.com/playlist/…" autocomplete="off"></div><p class="note" style="margin:-6px 0 12px">${st.signedIn?'Imports the whole playlist through your Spotify account.':'Works for any public playlist without signing in, up to its first 100 songs. Sign in to Spotify in Settings to import longer or private playlists.'}</p><p id="ierr" class="err"></p><div class="btns"><button class="btn pri" id="igo">Import</button></div></form>`;$('#ilk').focus();
+  $('#ilf').onsubmit=async e=>{e.preventDefault();const b=$('#igo');b.disabled=true;b.textContent='Importing…';const link=$('#ilk').value;
+   try{let r=null;if(st.signedIn){try{r=await NATIVE.integ.spPlaylist(link)}catch{r=null}}if(!r)r=await NATIVE.integ.spEmbed(link);saveImported(r.name,r.items);if(r.partial)toast('Imported the first 100 songs. Sign in to Spotify in Settings to import the rest.')}
+   catch(err){$('#ierr').textContent=ipcMsg(err);b.disabled=false;b.textContent='Import'}};return}
+ if(!st.signedIn){body.innerHTML=`<p class="note" style="margin:0 0 16px">To list your playlists here, sign in to Spotify in Settings. You can also paste a playlist link or use a CSV file, which need no sign-in.</p><div class="btns"><button class="btn" data-itab2="link">Paste a link</button><a class="btn pri" href="#settings" data-close>Open Settings</a></div>`;$('[data-itab2]').onclick=()=>importDialog('link');return}
  body.innerHTML='<p class="note">Loading your playlists…</p>';
  try{const pls=await NATIVE.integ.spPlaylists();body.innerHTML=pls.length?`<div style="max-height:50vh;overflow:auto;margin:0 -8px">${pls.map((x,i)=>`<button class="dv" data-ipl="${i}"><span class="ic" style="display:grid;place-items:center;background:#3e3e3e">${I('list')}</span><span><b>${esc(x.name)}</b><small>${x.count} songs${x.owner?' • '+esc(x.owner):''}</small></span></button>`).join('')}</div><p id="ierr" class="err"></p>`:'<p class="note">No playlists found on this account.</p>';
   $$('[data-ipl]').forEach(b=>b.onclick=async()=>{const x=pls[+b.dataset.ipl];$$('[data-ipl]').forEach(y=>y.disabled=true);b.querySelector('small').textContent='Importing…';try{const r=await NATIVE.integ.spPlaylist('spotify:playlist:'+x.id);saveImported(r.name||x.name,r.items)}catch(err){$('#ierr').textContent=ipcMsg(err);$$('[data-ipl]').forEach(y=>y.disabled=false)}})}
@@ -684,9 +686,14 @@ ACT.import=()=>importDialog();
 /* Lidarr: add the artists and search only the albums the missing songs are on */
 let fetching=false;
 ACT.lfetch=async b=>{const p=playlists.find(x=>x.id===b.dataset.id);if(!p||fetching)return;fetching=true;b.disabled=true;
- const miss=p.items.filter(it=>!matchItem(it));const groups=new Map();for(const it of miss){const a=(it.a||[])[0]||'';(groups.get(norm(a))||groups.set(norm(a),{name:a,items:[]}).get(norm(a))).items.push(it)}
+ const miss=p.items.filter(it=>!matchItem(it));const groups=new Map();
+ const noAlb=miss.filter(it=>!it.al);for(const it of miss){const a=(it.a||[])[0]||'';(groups.get(norm(a))||groups.set(norm(a),{name:a,items:[]}).get(norm(a))).items.push(it)}
  modal(`<h3>Getting missing songs</h3><p class="note" id="lfp" style="margin:0 0 12px">Starting…</p><div class="prog"><i id="lfb" style="width:0"></i></div><div id="lfl" class="note" style="margin-top:16px;max-height:40vh;overflow:auto"></div><div class="btns" style="margin-top:16px"><button class="btn" data-close>Run in the background</button></div>`);
  const log=m=>{const l=$('#lfl');if(l)l.insertAdjacentHTML('beforeend',`<div>${esc(m)}</div>`)};let n=0,found=0;
+ if(noAlb.length&&NATIVE.dzTracks){for(let i=0;i<noAlb.length;i++){const it=noAlb[i];const p1=$('#lfp');if(p1)p1.textContent=`Finding which album each song is on (${i+1} of ${noAlb.length})`;
+   try{const a0=(it.a||[])[0]||'';const res=await NATIVE.dzTracks(`${a0} ${it.t}`);const ct=cleanT(it.t);const hit=res.find(r=>cleanT(r.title)===ct&&artistParts(a0).includes(norm(r.artist)))||res.find(r=>cleanT(r.title)===ct);if(hit){it.al=hit.album;const seen=new Set();it.a=[hit.artist,...(it.a||[])].filter(x=>{const k=norm(x);if(!k||seen.has(k))return false;seen.add(k);return true})}}catch{}
+   await sleep(150)}
+  groups.clear();for(const it of miss){const a=(it.a||[])[0]||'';(groups.get(norm(a))||groups.set(norm(a),{name:a,items:[]}).get(norm(a))).items.push(it)}savePl()}
  try{const opts=await lOpts();const pick=(arr,v,k)=>(arr.find(x=>String(x[k])===String(v))||arr[0]||{})[k];
   const rf=pick(opts.rf,S.add?.rf,'path'),qp=pick(opts.qp,S.add?.qp,'id'),mp=pick(opts.mp,S.add?.mp,'id');if(!rf)throw new Error('Lidarr has no root folder yet. Add one in Lidarr → Settings → Media Management.');
   const arts=await lArtists(true);
@@ -710,7 +717,7 @@ setInterval(()=>{if(!NATIVE||scanning||L.mode!=='native')return;if(playlists.som
 
 /* ---------- listening history (for Wrapped). Stays on this PC. ---------- */
 function logListen(){const t=LT.t;if(!t||LT.listened<30){LT.t=null;return}LT.t=null;
- db.put('listens',`${LT.started}-${Math.random().toString(36).slice(2,8)}`,{ts:LT.started*1000,key:t.key,title:t.title,artist:t.artist,album:t.album_.title,ak:t.album_.key,genre:t.genre||'',secs:Math.round(LT.listened)})}
+ setTimeout(countWrap,500);db.put('listens',`${LT.started}-${Math.random().toString(36).slice(2,8)}`,{ts:LT.started*1000,key:t.key,title:t.title,artist:t.artist,album:t.album_.title,ak:t.album_.key,genre:t.genre||'',secs:Math.round(LT.listened)})}
 addEventListener('beforeunload',logListen);
 
 /* ---------- Discord and Last.fm ---------- */
@@ -923,7 +930,9 @@ ACT.lfind=a=>{$('#q').value=a.dataset.n;location.hash='search'};
 
 /* ---------- Wrapped ---------- */
 const wrapYear=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear():d.getMonth()===0?d.getFullYear()-1:0};
-function wrapCard(){const y=wrapYear();if(!y)return'';return`<a class="wrapcard" href="#wrapped-${y}"><span><small>Your year in music</small><b>Your ${y} Wrapped is here</b></span><span class="btn w">${I('play')} Let’s go</span></a>`}
+let WRAPN={};async function countWrap(){const y=wrapYear();if(!y)return;const n=((await db.all('listens'))||[]).filter(l=>new Date(l.ts).getFullYear()===y).length;const was=WRAPN[y]||0;WRAPN[y]=n;if((was>=10)!==(n>=10)&&(location.hash||'#home')==='#home')route(true)}
+setTimeout(countWrap,1500);
+function wrapCard(){const y=wrapYear();if(!y||(WRAPN[y]||0)<10)return'';return`<a class="wrapcard" href="#wrapped-${y}"><span><small>Your year in music</small><b>Your ${y} Wrapped is here</b></span><span class="btn w">${I('play')} Let’s go</span></a>`}
 async function wrapData(y){const all=((await db.all('listens'))||[]).filter(l=>new Date(l.ts).getFullYear()===y);if(!all.length)return null;
  const by=(f,w)=>{const m=new Map();for(const l of all){const k=f(l);if(!k)continue;const e=m.get(k)||{k,n:0,secs:0,l};e.n++;e.secs+=l.secs;m.set(k,e)}return[...m.values()].sort(w==='secs'?(a,b)=>b.secs-a.secs:(a,b)=>b.n-a.n||b.secs-a.secs)};
  const songs=by(l=>l.key),artists=by(l=>l.artist,'secs'),albums=by(l=>l.ak),genres=by(l=>l.genre,'secs');
