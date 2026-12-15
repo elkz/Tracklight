@@ -1,0 +1,184 @@
+const { app, BrowserWindow, ipcMain, dialog, net, shell, Menu } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const fsp = require('fs/promises');
+const { pathToFileURL } = require('url');
+const mm = require('music-metadata');
+const cast = require('./cast');
+const { autoUpdater } = require('electron-updater');
+
+const AUDIO = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|aiff?)$/i;
+const DIRIMG = /^(cover|folder|front|albumart|album)\.(jpe?g|png|webp)$/i;
+const stateFile = () => path.join(app.getPath('userData'), 'window.json');
+
+if (!app.requestSingleInstanceLock()) app.quit();
+app.setAppUserModelId('net.notelkz.tracklight');
+
+let win;
+function createWindow() {
+  let st = {};
+  try { st = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); } catch {}
+  win = new BrowserWindow({
+    width: st.width || 1400, height: st.height || 880, x: st.x, y: st.y,
+    minWidth: 760, minHeight: 560, backgroundColor: '#000000', show: false,
+    title: 'Tracklight', icon: path.join(__dirname, 'build', 'icon.png'),
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 36 },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, nodeIntegration: false }
+  });
+  if (st.maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+  // Links to other sites open in the normal browser, never inside the app.
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+  win.on('close', () => {
+    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch {}
+  });
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); setupUpdates(); });
+cast.init((ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); });
+app.on('before-quit', () => { cast.stop().catch(() => {}); });
+
+/* Speakers on the network */
+ipcMain.handle('cast-discover', () => cast.discover());
+ipcMain.handle('cast-select', (_e, id) => cast.select(id));
+ipcMain.handle('cast-load', (_e, m) => cast.load(m));
+ipcMain.handle('cast-play', () => cast.play());
+ipcMain.handle('cast-pause', () => cast.pause());
+ipcMain.handle('cast-seek', (_e, t) => cast.seek(t));
+ipcMain.handle('cast-volume', (_e, v) => cast.volume(v));
+ipcMain.handle('cast-stop', () => cast.stop());
+app.on('window-all-closed', () => app.quit());
+
+/* Pick a music folder */
+ipcMain.handle('pick-folder', async () => {
+  if (process.env.TL_TEST_FOLDER) return process.env.TL_TEST_FOLDER;
+  const r = await dialog.showOpenDialog(win, { title: 'Choose your music folder', properties: ['openDirectory'] });
+  return r.canceled ? null : r.filePaths[0];
+});
+
+/* List audio files and cover images under a folder */
+ipcMain.handle('walk', async (_e, root) => {
+  const out = [];
+  async function walk(dir, rel) {
+    let items;
+    try { items = await fsp.readdir(dir, { withFileTypes: true }); } catch { return; }
+    for (const d of items) {
+      if (d.name.startsWith('.') || d.name === '$RECYCLE.BIN' || d.name === 'System Volume Information' || d.name === '@eaDir') continue;
+      const abs = path.join(dir, d.name), r = rel ? rel + '/' + d.name : d.name;
+      if (d.isDirectory()) await walk(abs, r);
+      else if (AUDIO.test(d.name) || DIRIMG.test(d.name)) {
+        try { const s = await fsp.stat(abs); out.push({ rel: r, abs, url: pathToFileURL(abs).href, size: s.size, mtime: Math.round(s.mtimeMs) }); } catch {}
+      }
+    }
+  }
+  await fsp.access(root);
+  await walk(root, '');
+  return out;
+});
+
+/* Read tags, duration and embedded artwork */
+ipcMain.handle('meta', async (_e, abs) => {
+  const m = await mm.parseFile(abs, { duration: false, skipPostHeaders: true });
+  const c = m.common, pic = c.picture && c.picture[0];
+  return {
+    title: c.title || '', artist: c.artist || '', albumArtist: c.albumartist || '', album: c.album || '',
+    year: c.year || '', track: (c.track && c.track.no) || 0, disc: (c.disk && c.disk.no) || 1,
+    genre: (c.genre && c.genre[0]) || '', duration: m.format.duration || 0,
+    picture: pic ? { format: pic.format, data: new Uint8Array(pic.data) } : null
+  };
+});
+
+ipcMain.handle('read-file', async (_e, abs) => new Uint8Array(await fsp.readFile(abs)));
+
+/* Lidarr requests go through the app, so there are no browser network limits */
+ipcMain.handle('http', async (_e, url, opt) => {
+  if (!/^https?:\/\//i.test(url)) throw new Error('Lidarr address must start with http:// or https://');
+  const r = await net.fetch(url, { method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body });
+  return { ok: r.ok, status: r.status, text: await r.text() };
+});
+
+/* ---------- Online artwork: MusicBrainz + Cover Art Archive, then Deezer ---------- */
+const ART = {
+  mb: process.env.TL_MB || 'https://musicbrainz.org',
+  caa: process.env.TL_CAA || 'https://coverartarchive.org',
+  dz: process.env.TL_DZ || 'https://api.deezer.com'
+};
+const UA = `Tracklight/${app.getVersion()} (personal desktop music player)`;
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, '');
+const lucene = s => String(s).replace(/([+\-!(){}\[\]^"~*?:\\\/]|&&|\|\|)/g, '\\$1');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let mbChain = Promise.resolve();
+function mbJson(url) { // MusicBrainz allows about one request a second
+  const p = mbChain.then(async () => {
+    const r = await net.fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    await sleep(1100);
+    return r.ok ? r.json() : null;
+  });
+  mbChain = p.catch(() => {});
+  return p;
+}
+async function getJson(url) { const r = await net.fetch(url, { headers: { 'User-Agent': UA } }); return r.ok ? r.json() : null; }
+async function getImage(url) {
+  if (!url) return null;
+  try {
+    const r = await net.fetch(url, { headers: { 'User-Agent': UA } });
+    if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return null;
+    const b = new Uint8Array(await r.arrayBuffer());
+    return b.length > 1500 ? b : null;
+  } catch { return null; }
+}
+ipcMain.handle('album-art', async (_e, artist, album) => {
+  const va = !artist || /^various artists$/i.test(artist);
+  try {
+    const q = `releasegroup:"${lucene(album)}"` + (va ? '' : ` AND artist:"${lucene(artist)}"`);
+    const j = await mbJson(`${ART.mb}/ws/2/release-group/?query=${encodeURIComponent(q)}&fmt=json&limit=5`);
+    const groups = ((j && j['release-groups']) || []).filter(g => g.score >= 85 && norm(g.title) === norm(album)).slice(0, 3);
+    for (const g of groups) { const img = await getImage(`${ART.caa}/release-group/${g.id}/front-500`); if (img) return img; }
+  } catch {}
+  try {
+    const j = await getJson(`${ART.dz}/search/album?q=${encodeURIComponent(va ? `album:"${album}"` : `artist:"${artist}" album:"${album}"`)}`);
+    const list = (j && j.data) || [];
+    const hit = list.find(d => norm(d.title) === norm(album) && (va || norm(d.artist && d.artist.name) === norm(artist))) || list.find(d => norm(d.title) === norm(album));
+    if (hit) return await getImage(hit.cover_xl || hit.cover_big);
+  } catch {}
+  return null;
+});
+ipcMain.handle('artist-art', async (_e, name) => {
+  try {
+    const j = await getJson(`${ART.dz}/search/artist?q=${encodeURIComponent(name)}`);
+    const hit = ((j && j.data) || []).find(d => norm(d.name) === norm(name));
+    const url = hit && (hit.picture_xl || hit.picture_big);
+    if (url && !/\/artist\/\//.test(url)) return await getImage(url); // empty path = Deezer placeholder
+  } catch {}
+  return null;
+});
+ipcMain.handle('pick-image', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose an image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }] });
+  return r.canceled ? null : new Uint8Array(await fsp.readFile(r.filePaths[0]));
+});
+
+/* ---------- Updates from GitHub releases (elkz/Tracklight) ---------- */
+let upd = { state: 'idle' };
+function updSend(state, extra) { upd = { state, ...extra }; if (win && !win.isDestroyed()) win.webContents.send('update-status', upd); }
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => updSend('checking'));
+  autoUpdater.on('update-available', i => updSend('downloading', { version: i.version, percent: 0 }));
+  autoUpdater.on('update-not-available', () => updSend('current'));
+  autoUpdater.on('download-progress', p => updSend('downloading', { version: upd.version, percent: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', i => updSend('ready', { version: i.version }));
+  autoUpdater.on('error', e => updSend('error', { message: String((e && e.message) || e).split('\n')[0] }));
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 4000);
+  setInterval(check, 4 * 3600 * 1000);
+}
+ipcMain.handle('app-version', () => app.getVersion());
+ipcMain.handle('update-get', () => upd);
+ipcMain.handle('update-check', async () => { if (!app.isPackaged) return updSend('error', { message: 'Updates only work in the installed app' }); await autoUpdater.checkForUpdates().catch(() => {}); });
+ipcMain.handle('update-install', () => { setImmediate(() => { cast.stop().catch(() => {}); autoUpdater.quitAndInstall(true, true); }); });
