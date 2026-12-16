@@ -289,6 +289,7 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 #dlbar{display:none;position:fixed;left:0;right:0;bottom:0;height:26px;background:var(--card);color:var(--ink);font:600 12px Figtree,system-ui,sans-serif;align-items:center;gap:10px;padding:0 24px;z-index:31;border-top:1px solid var(--line);overflow:hidden;text-align:left}
 #dlbar::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:rgba(240,58,76,.28);transition:width .6s}
 #dlbar>*{position:relative}#dlbar .ic{width:14px;height:14px;color:var(--acc)}#dlbar b{color:var(--acc)}#dlbar .x{color:var(--mut);font-weight:500;margin-left:auto}
+#dlbar .dlx{display:grid;place-items:center;width:22px;height:22px;margin-right:-14px;color:var(--mut)}#dlbar .x+.dlx{margin-left:4px}#dlbar span:not(.x)+.dlx{margin-left:auto}#dlbar .dlx:hover{color:var(--ink);background:var(--raise)}#dlbar .dlx .ic{width:14px;height:14px;color:inherit}
 .dling #dlbar{display:flex}
 #cbtn.on{color:var(--acc)!important}
 </style>
@@ -323,7 +324,8 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 [data-layout=deck] #ctl .r1{width:100%;justify-content:space-between;gap:6px}
 [data-layout=deck] #ctl .r1 button{flex:1;height:46px;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line2)}
 [data-layout=deck] #pp{flex:1.4!important;height:46px!important;width:auto!important;background:var(--acc)!important;color:var(--on-acc)!important}
-[data-layout=deck] #rt{justify-content:flex-start}[data-layout=deck] #vol{max-width:none}
+[data-layout=deck] #ctl{gap:26px}
+[data-layout=deck] #rt{justify-content:flex-start;margin-top:auto;padding-top:20px;border-top:1px solid var(--line)}[data-layout=deck] #vol{max-width:none}
 /* Editorial: text tabs, a slim black player along the bottom, light by default */
 [data-layout=editorial] #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:54px minmax(0,1fr) 72px;gap:0;padding:0}
 [data-layout=editorial] #bar{grid-column:1/-1;grid-row:3;background:var(--ink0);color:var(--bg0);height:72px;--ink:var(--bg0);--mut:color-mix(in srgb,var(--bg0) 65%,var(--ink0));--raise:color-mix(in srgb,var(--bg0) 18%,var(--ink0));--line2:color-mix(in srgb,var(--bg0) 30%,var(--ink0))}
@@ -667,19 +669,25 @@ function showReconnect(){modal(`<h3>Reconnect your music</h3><p class="note" sty
 
 /* ---------- downloads bar ---------- */
 let DL=[],dlT=null,dlI=0,dlR=null;
-function layoutStrips(){const dl=DL.length>0,c=typeof OUT!=='undefined'&&!!OUT;document.body.classList.toggle('dling',dl);const r=document.documentElement.style;r.setProperty('--strips',((dl?26:0)+(c?22:0))+'px');r.setProperty('--dlh',dl?'26px':'0px')}
+// the × hides the bar for what's downloading now; a new download brings it back. Settings can turn it off for good.
+const dlHid=new Set(),dlKey=it=>[it.svc,it.artist,it.album].join('|'),dlShown=()=>S.dlbar!==false&&DL.some(it=>!dlHid.has(dlKey(it)));
+function layoutStrips(){const dl=dlShown(),c=typeof OUT!=='undefined'&&!!OUT;document.body.classList.toggle('dling',dl);const r=document.documentElement.style;r.setProperty('--strips',((dl?26:0)+(c?22:0))+'px');r.setProperty('--dlh',dl?'26px':'0px')}
 async function ssApi(path){const url=svcUrl('soulsync')+path,hd={Authorization:'Bearer '+S.svc.soulsync.key,Accept:'application/json'};const r=NATIVE?await NATIVE.http(url,{method:'GET',headers:hd}):await fetch(url,{headers:hd});const t=NATIVE?r.text:await r.text();if(!r.ok)throw new Error('ss '+r.status);return JSON.parse(t)}
+// SoulSync sometimes gives names as objects, lists or ids rather than text
+const ssName=v=>{if(v==null)return'';if(Array.isArray(v))return v.map(ssName).filter(Boolean).join(', ');if(typeof v==='object')return ssName(v.name??v.title??'');const t=String(v).trim();return /^\d+$/.test(t)?'':t};
 async function dlPoll(){clearTimeout(dlT);if(!dlOn()){DL=[];dlUI();return}const items=[];
  for(const k of activeSvcs()){
-  if(k==='soulsync'){try{const j=await ssApi('/api/v1/downloads?limit=300');const g=new Map();for(const d of (j&&j.data&&j.data.downloads)||[]){if(!/^(downloading|pending|searching|queued)$/.test(d.status))continue;const key=(d.batch_id||'')+'|'+(d.artist_name||'')+'|'+(d.album_name||'');const e=g.get(key)||{svc:k,artist:d.artist_name||'',album:d.album_name||d.track_name||'',sum:0,n:0};e.sum+=d.progress||0;e.n++;g.set(key,e)}
-    for(const e of g.values())items.push({...e,pct:Math.round(e.sum/e.n)});continue}catch{}}
+  if(k==='soulsync'){try{const j=await ssApi('/api/v1/downloads?limit=300');const g=new Map();for(const d of (j&&j.data&&j.data.downloads)||[]){if(!/^(downloading|pending|searching|queued)$/.test(d.status))continue;const fp=String(d.filename||'').split(/[\\/]/).filter(Boolean),ar=ssName(d.artist_name)||fp[fp.length-3]||'',al=ssName(d.album_name)||fp[fp.length-2]||ssName(d.track_name)||'';const key=(d.batch_id||'')+'|'+ar+'|'+al;const e=g.get(key)||{svc:k,artist:ar,album:al,sum:0,n:0};e.sum+=+d.progress||0;e.n++;g.set(key,e)}
+    for(const e of g.values())items.push({...e,pct:Math.min(100,Math.round(e.sum/e.n))});continue}catch{}}
   try{const was=SVC;SVC=k;const pr=lapi('/queue?page=1&pageSize=50&includeArtist=true&includeAlbum=true');SVC=was;const q=await pr;
    for(const r of (q&&q.records)||[]){if(r.status&&/completed|failed|warning/i.test(r.status)&&!r.sizeleft)continue;items.push({svc:k,artist:(r.artist&&r.artist.artistName)||'',album:(r.album&&r.album.title)||r.title||'',pct:r.size?Math.max(0,Math.min(100,Math.round((1-r.sizeleft/r.size)*100))):0})}}catch{}}
  DL=items;dlUI();dlT=setTimeout(dlPoll,DL.length?5000:45000)}
-function dlUI(){const b=$('#dlbar');layoutStrips();clearInterval(dlR);if(!DL.length){b.innerHTML='';return}
- const show=()=>{const it=DL[dlI%DL.length];b.style.setProperty('--p',it.pct+'%');b.innerHTML=`${I('dl')}<span><b>Downloading</b> ${esc(it.artist||'Unknown artist')} × ${esc(it.album||'Unknown album')} <b>${it.pct}%</b></span>${DL.length>1?`<span class="x">${dlI%DL.length+1} of ${DL.length} downloads</span>`:''}`;b.dataset.svc=it.svc};
+function dlUI(){const b=$('#dlbar');layoutStrips();clearInterval(dlR);if(!dlShown()){b.innerHTML='';return}
+ const show=()=>{const it=DL[dlI%DL.length];b.style.setProperty('--p',it.pct+'%');b.innerHTML=`${I('dl')}<span><b>Downloading</b> ${esc(it.artist||'Unknown artist')} × ${esc(it.album||'Unknown album')} <b>${it.pct}%</b></span>${DL.length>1?`<span class="x">${dlI%DL.length+1} of ${DL.length} downloads</span>`:''}<span class="dlx" role="button" tabindex="0" title="Hide the download bar" aria-label="Hide the download bar">${I('x')}</span>`;b.dataset.svc=it.svc};
  show();if(DL.length>1)dlR=setInterval(()=>{dlI++;show()},4000)}
-$('#dlbar').onclick=()=>{const k=$('#dlbar').dataset.svc;if(k)setSvc(k);if(location.hash==='#lqueue')route();else location.hash='lqueue'};
+const dlHide=()=>{DL.forEach(it=>dlHid.add(dlKey(it)));dlUI();toast('Download bar hidden until a new download starts. You can turn it off in Settings → Download services.')};
+$('#dlbar').onkeydown=e=>{if(e.target.closest('.dlx')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();dlHide()}};
+$('#dlbar').onclick=e=>{if(e.target.closest('.dlx'))return dlHide();const k=$('#dlbar').dataset.svc;if(k)setSvc(k);if(location.hash==='#lqueue')route();else location.hash='lqueue'};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dlPoll()});
 
 /* ---------- skins and themes ---------- */
@@ -1305,6 +1313,7 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
   <p class="note" style="margin:-6px 0 16px">Covers come from your files and album folders first. Anything still missing is looked up on MusicBrainz and the Cover Art Archive, then Deezer. Only artist and album names are sent. Albums with no match are tried again after two weeks.</p>
   <button class="btn" data-act="artnow">${I('search')} Find missing artwork now</button></div>`:''}
  <div class="panel" data-raw><h3>Download services</h3><p class="note" style="margin:0 0 16px">Tracklight can send what you want to download to Lidarr, SoulSync or both. Turn off both if you only want to play your own music.</p>
+  <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="dlbaron" ${S.dlbar!==false?'checked':''}> Show the download bar at the bottom while something downloads</label>
   ${['lidarr','soulsync'].map(k=>{const c=S.svc[k];return`<form class="svcf" data-k="${k}" style="border-top:1px solid #2a2a2a;padding-top:14px;margin-top:14px"><label class="chk"><input type="checkbox" name="on" ${c.on?'checked':''}> <b>Use ${SVCN[k]}</b></label>
    <div class="svcb" ${c.on?'':'hidden'}><div class="field"><label>${SVCN[k]} address</label><input name="url" value="${esc(c.url)}" placeholder="${k==='lidarr'?'http://192.168.1.102:8686':'http://192.168.1.102:8008'}" inputmode="url" autocomplete="off"></div>
    <div class="field"><label>API key</label><input name="key" type="password" value="${esc(c.key)}" placeholder="${k==='lidarr'?'Lidarr → Settings → General → API Key':'An admin key from SoulSync → Settings → System → API'}" autocomplete="off"></div>
@@ -1317,6 +1326,7 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
  <div class="panel"><h3>Keyboard</h3><p class="note" style="margin:0">Space play or pause • ← → skip 5 seconds • Shift ← → previous or next song • / search • Double-click or Enter on a song to play it • Right-click songs and albums for more.</p></div>`,'#2b2b2b');
  wireAccounts();
  $('#namef').onsubmit=e=>{e.preventDefault();S.userName=$('#uname').value.trim();saveS();toast(S.userName?`Hello, ${S.userName}`:'Name cleared')};$('#udice').onclick=()=>{$('#uname').value=pun()};
+ if($('#dlbaron'))$('#dlbaron').onchange=e=>{S.dlbar=e.target.checked;saveS();dlHid.clear();dlUI()};
  if($('#fwatch'))$('#fwatch').onchange=e=>{S.watch=e.target.checked;saveS();watchFolders()};
  if($('#netf'))$('#netf').onsubmit=async e=>{e.preventDefault();$('#neterr').textContent='Checking…';try{const p=await NATIVE.checkFolder($('#netp').value);$('#neterr').textContent='';await addRoot(p)}catch(err){$('#neterr').textContent=ipcMsg(err)}};
  $$('.svcf').forEach(f=>{const k=f.dataset.k;f.on.onchange=()=>{S.svc[k].on=f.on.checked;f.querySelector('.svcb').hidden=!f.on.checked;saveS();lCache={};renderNav()};
