@@ -305,6 +305,13 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 .edwall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-content:start}.edwall .card{padding:6px}
 @media (max-width:1000px){.ed{grid-template-columns:1fr}}
 #navsvc{display:contents}
+.navdl{position:relative;display:block}.navdl>a{display:flex}
+.dlm{display:none;position:absolute;left:100%;top:0;z-index:60;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.45);border-radius:var(--rp)}
+.navdl:hover .dlm,.navdl:focus-within .dlm{display:block}
+#nav .dlm a{display:flex!important;align-items:center;justify-content:space-between!important;gap:12px;padding:9px 12px!important;font-size:14px!important;color:var(--mut);font-family:var(--font),sans-serif!important;text-transform:none!important;letter-spacing:0!important;width:auto!important;height:auto!important;border-radius:0!important;box-shadow:none!important;background:none}
+#nav .dlm a:hover{color:var(--ink);background:var(--raise)}#nav .dlm a.cur{color:var(--ink)}#nav .dlm small{color:var(--acc);font-size:11px;font-weight:700}
+#nav .dlm a::after{content:none!important}
+[data-layout=deck] .dlm,[data-layout=editorial] .dlm,[data-layout=tracklight] .dlm{left:0;top:100%}
 /* Deck: tabs across the top, a big now-playing panel on the left */
 [data-layout=deck] .navlib,[data-layout=editorial] .navlib,[data-layout=tracklight] .navlib{display:flex!important}
 [data-layout=deck] #app{grid-template-columns:400px minmax(0,1fr) auto;grid-template-rows:60px minmax(0,1fr);gap:0;padding:0}
@@ -318,7 +325,8 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 [data-layout=deck] #main{grid-column:2;grid-row:2;border-radius:0}
 [data-layout=deck] #qp{grid-column:3;grid-row:2}
 [data-layout=deck] #bar{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:24px 28px;background:var(--card);border-right:1px solid var(--line);overflow:auto}
-[data-layout=deck] #np{flex-direction:column;align-items:flex-start;gap:14px}
+[data-layout=deck] #np{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:14px 12px}
+[data-layout=deck] #np .th{grid-column:1/-1}[data-layout=deck] #np .lk{margin-top:6px}[data-layout=deck] #np .lk .ic{width:22px;height:22px}
 [data-layout=deck] #np .th{width:100%;height:auto;aspect-ratio:1;max-width:340px;align-self:center;box-shadow:0 18px 40px rgba(0,0,0,.45)}
 [data-layout=deck] #np .t{font-family:var(--head),var(--font),sans-serif;text-transform:var(--headcase);font-size:28px;white-space:normal}
 [data-layout=deck] #np .a{font-size:15px}
@@ -752,11 +760,14 @@ function skinEditor(sk,isNew){const was=S.skin||'tracklight';const opt=(arr,v)=>
  if($('#skdel'))$('#skdel').onclick=()=>{customSkins=customSkins.filter(x=>x.id!==sk.id);saveSkins();modalClose=null;closeModal();useSkin(was===sk.id?'tracklight':was)}}
 
 /* ---------- text menu ---------- */
-function renderNav(){const icon='<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9" class="s"/><circle cx="12" cy="12" r="4" class="s"/><path d="M12 12l7-7" class="s"/></svg>';
- $('#navsvc').innerHTML=activeSvcs().map(k=>`<a href="#lidarr" data-nav="svc" data-svc="${k}">${icon}<span>${SVCN[k]}</span></a>`).join('');markNav()}
+function renderNav(){const ks=activeSvcs(),cur=curSvc();
+ if(!ks.length){$('#navsvc').innerHTML='';return markNav()}
+ const ic='<svg viewBox="0 0 24 24" class="ic"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" class="s"/></svg>';
+ // one Downloads item; with both services on, hovering it offers the choice
+ $('#navsvc').innerHTML=`<span class="navdl"><a href="#lidarr" data-nav="svc" data-svc="${ks.includes(cur)?cur:ks[0]}" ${ks.length>1?'aria-haspopup="true"':''}>${ic}<span>Downloads</span></a>${ks.length>1?`<span class="dlm" role="menu">${ks.map(k=>`<a href="#lidarr" role="menuitem" data-svc="${k}" class="${k===cur?'cur':''}">${esc(SVCN[k])}${k===cur?'<small>In use</small>':''}</a>`).join('')}</span>`:''}</span>`;markNav()}
 function markNav(){const v=(location.hash.slice(1)||'home').split('-')[0];const dl=/^l(idarr|wanted|queue|cal|artist|alb|new)$/.test(v);
- $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.nav==='svc'?dl&&a.dataset.svc===curSvc():a.dataset.nav===v))}
-$('#nav').addEventListener('click',e=>{const a=e.target.closest('[data-svc]');if(!a)return;const k=a.dataset.svc;if(k!==SVC){setSvc(k);if(location.hash==='#lidarr'){e.preventDefault();route()}}});
+ $$('#nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav==='svc'?dl:a.dataset.nav===v))}
+$('#nav').addEventListener('click',e=>{const a=e.target.closest('[data-svc]');if(!a)return;const k=a.dataset.svc;if(k!==SVC){setSvc(k);renderNav();if(location.hash==='#lidarr'){e.preventDefault();route()}}document.activeElement?.blur?.()});
 // SoulSync speaks Lidarr's language, so the same screens serve both: name the one in use
 const swapName=root=>{if(curSvc()!=='soulsync')return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.nodeValue.includes('Lidarr')&&!n.parentElement.closest('[data-raw]'))n.nodeValue=n.nodeValue.replace(/Lidarr/g,'SoulSync')}
  if(root.querySelectorAll)root.querySelectorAll('[title*="Lidarr"],[placeholder*="Lidarr"],[aria-label*="Lidarr"]').forEach(el=>{if(el.closest('[data-raw]'))return;for(const a of['title','placeholder','aria-label'])if(el.getAttribute(a))el.setAttribute(a,el.getAttribute(a).replace(/Lidarr/g,'SoulSync'))})};
