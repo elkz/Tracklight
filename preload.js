@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('tracklight', {
   artistArt: name => ipcRenderer.invoke('artist-art', name),
   pickImage: () => ipcRenderer.invoke('pick-image'),
   version: () => ipcRenderer.invoke('app-version'),
+  platform: process.platform,
   titleBar: (c, s) => ipcRenderer.invoke('title-bar', c, s),
   update: {
     get: () => ipcRenderer.invoke('update-get'),

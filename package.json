@@ -1,6 +1,6 @@
 {
   "name": "tracklight",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Local music player with Lidarr",
   "main": "main.js",
   "author": "Tracklight",
@@ -70,7 +70,66 @@
         "owner": "elkz",
         "repo": "Tracklight"
       }
-    ]
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "artifactName": "Tracklight-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "Tracklight ${version}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo;Audio;Player",
+      "executableName": "tracklight",
+      "maintainer": "elkz <elkz@users.noreply.github.com>",
+      "synopsis": "Local music player with Lidarr and SoulSync",
+      "artifactName": "Tracklight-${version}-linux-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "Tracklight"
+        }
+      }
+    },
+    "deb": {
+      "depends": [
+        "libnotify4",
+        "libxtst6",
+        "libnss3",
+        "libsecret-1-0"
+      ]
+    }
   },
   "scripts": {
     "start": "python3 build-app.py && electron .",
@@ -79,5 +138,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/elkz/Tracklight.git"
-  }
+  },
+  "homepage": "https://github.com/elkz/Tracklight"
 }
