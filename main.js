@@ -219,3 +219,47 @@ ipcMain.handle('mb-tracks', async (_e, rgid) => {
   if (!rel) return [];
   return rel.media.flatMap((m, mi) => (m.tracks || []).map(t => ({ disc: m.position || mi + 1, no: t.position || 0, title: t.title, length: Math.round((t.length || 0) / 1000) })));
 });
+
+/* ---------- Watch music folders for changes ---------- */
+const watchers = new Map();
+let watchT = null, pollT = null;
+function libChanged() { clearTimeout(watchT); watchT = setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('folders-changed'); }, 5000); }
+ipcMain.handle('watch-folders', (_e, paths) => {
+  for (const [p, w] of watchers) { try { w.close(); } catch {} watchers.delete(p); }
+  clearInterval(pollT); pollT = null;
+  let failed = 0;
+  for (const p of paths || []) {
+    try {
+      const w = fs.watch(p, { recursive: true, persistent: false }, (_ev, name) => { if (!name || AUDIO.test(name) || DIRIMG.test(name) || !path.extname(String(name))) libChanged(); });
+      w.on('error', () => { try { w.close(); } catch {} watchers.delete(p); failed++; if (!pollT) pollT = setInterval(libChanged, 15 * 60 * 1000); });
+      watchers.set(p, w);
+    } catch { failed++; }
+  }
+  // Some network shares can't report changes: check those every 15 minutes instead
+  if (failed && !pollT) pollT = setInterval(libChanged, 15 * 60 * 1000);
+  return { watching: watchers.size, polling: !!failed };
+});
+
+/* ---------- Drive space for the folders in Settings ---------- */
+ipcMain.handle('folder-stats', async (_e, paths) => Promise.all((paths || []).map(async p => {
+  try { const s = await fsp.statfs(p); return { path: p, free: s.bavail * s.bsize, total: s.blocks * s.bsize }; }
+  catch { return { path: p, error: true }; }
+})));
+
+/* ---------- MusicBrainz: an artist's releases, and the release group of a release ---------- */
+ipcMain.handle('mb-groups', async (_e, mbid) => {
+  if (!/^[0-9a-f-]{36}$/i.test(mbid)) return [];
+  const out = [];
+  for (let offset = 0; offset < 500; offset += 100) {
+    const j = await mbJson(`${ART.mb}/ws/2/release-group?artist=${mbid}&limit=100&offset=${offset}&fmt=json`);
+    const rg = (j && j['release-groups']) || [];
+    for (const g of rg) out.push({ id: g.id, title: g.title, type: g['primary-type'] || 'Other', secondary: g['secondary-types'] || [], date: g['first-release-date'] || '' });
+    if (!j || out.length >= (j['release-group-count'] || 0) || !rg.length) break;
+  }
+  return out.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+});
+ipcMain.handle('mb-rg-of', async (_e, mbid) => {
+  if (!/^[0-9a-f-]{36}$/i.test(mbid)) return null;
+  const j = await mbJson(`${ART.mb}/ws/2/release/${mbid}?inc=release-groups&fmt=json`);
+  return (j && j['release-group'] && j['release-group'].id) || null;
+});

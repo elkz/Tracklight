@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0
+- First-run setup: pick a name (or a random musical pun) and choose your download services
+- SoulSync support alongside Lidarr, through SoulSync's Lidarr compatible API. Choose Lidarr, SoulSync, both or neither; the menu shows only the ones you use
+- Downloads bar along the bottom: "Downloading Artist × Album 42%", from Lidarr and SoulSync
+- Adding an artist now lists their albums, EPs, singles and other releases to tick, instead of a vague monitor setting; the artist page waits for the album list instead of showing nothing
+- Remove an artist, with the choice to keep or delete their files
+- Search by MusicBrainz ID or link
+- Spotify import: choose which albums to fetch, and a step-by-step guide to connecting your own Spotify safely
+- Music folders are watched and the library updates by itself (on by default, in Settings)
+- Storage: music size per folder, drive space and the total
+- Settings moved to the menu on the left
+- Rounder buttons and controls, "Collection" and "Favourites" in place of Spotify's names
+
 ## 1.0.4
 - Discord Rich Presence works for everyone with no setup: Tracklight's own Discord application is built in, and it is on by default (turn it off in Settings)
 - Discord now finds cover art for far more songs: it tries Deezer by album and by song, then Apple's iTunes catalogue, and falls back to the Tracklight icon
