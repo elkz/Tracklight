@@ -409,6 +409,15 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 @media (max-height:300px) and (max-width:419px),(max-height:170px){
  #app #np .th{display:none!important}
 }
+.sethead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1060px}
+.setq{display:flex;align-items:center;gap:8px;background:var(--raise);padding:0 12px;height:40px;min-width:260px;border-radius:var(--rb);color:var(--mut)}.setq .ic{width:18px;height:18px}.setq input{background:none;border:0;outline:0;height:100%;flex:1;font-size:14px}
+.setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:16px 24px 40px;max-width:1060px;align-items:start}
+.setnav{position:sticky;top:12px;display:flex;flex-direction:column;gap:2px}
+.setl{display:flex;align-items:center;gap:12px;padding:10px 12px;color:var(--mut);font-weight:700;font-size:14px;text-align:left;border-radius:var(--rb)}.setl .ic{width:18px;height:18px}
+.setl:hover{color:var(--ink);background:var(--raise)}.setl.on{color:var(--ink);background:var(--raise);box-shadow:inset 3px 0 0 var(--acc)}
+.setbody .panel{margin:0 0 16px;max-width:none}.setbody .panel[hidden],.sset[hidden]{display:none}
+.subh{margin:18px 0 4px;font-size:15px}
+@media (max-width:860px){.setwrap{grid-template-columns:1fr;gap:12px}.setnav{position:static;flex-direction:row;overflow-x:auto}.setl{flex:none}}
 .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:12px}
 .skin{border:2px solid var(--line2);padding:0;text-align:left;background:var(--card);overflow:hidden}.skin.on{border-color:var(--acc)}
 .skin .sw2{height:64px;display:flex}.skin .sw2 i{flex:1}.skin b{display:block;padding:8px 10px 0}.skin small{display:block;padding:0 10px 10px;color:var(--mut)}
@@ -458,6 +467,9 @@ const ICON={
  queue:'<path d="M3 5h14M3 10h14M3 15h8M15 14v7l6-3.5z" class="s"/>',
  album:'<rect x="3" y="3" width="18" height="18" class="s"/><circle cx="12" cy="12" r="3" class="s"/>',
  folder:'<path d="M3 5h6l2 2h10v12H3z" class="s"/>',
+ palette:'<path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-1.5-1-2.5S14 15 15 15h2a4 4 0 004-4c0-4.4-4-8-9-8z" class="s"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="11" cy="7" r="1.3" fill="currentColor"/><circle cx="16" cy="8.5" r="1.3" fill="currentColor"/>',
+ link:'<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" class="s"/>',
+ info:'<circle cx="12" cy="12" r="9" class="s"/><path d="M12 11v6M12 7v1.5" class="s"/>',
  dl:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16" class="s"/>',
  list:'<path d="M4 6h16M4 12h16M4 18h10" class="s"/>',
  radar:'<circle cx="12" cy="12" r="9" class="s"/><circle cx="12" cy="12" r="4" class="s"/><path d="M12 12l7-7" class="s"/>'
@@ -581,7 +593,7 @@ async function build(list,live){const ck=(await db.keys('covers'))||[],cv=(await
 async function addRoot(p){if(L.roots.some(r=>r.path.toLowerCase()===p.toLowerCase()))return toast('That folder is already in your library');
  const parts=p.split(/[\\/]/).filter(Boolean);let name=parts.pop()||p;const host=/^[\\/]{2}/.test(p)?parts[0]:(parts[0]||'').replace(':','');
  if(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} (${host||L.roots.length+1})`;let k=2;while(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} ${k++}`;
- L.roots.push({name,path:p});await db.put('handles','nroots',L.roots.map(({name,path,size})=>({name,path,size})));L.mode='native';toast(`Added ${p}`);scan().then(watchFolders);if(location.hash==='#settings')V.settings()}
+ L.roots.push({name,path:p});await db.put('handles','nroots',L.roots.map(({name,path,size})=>({name,path,size})));L.mode='native';toast(`Added ${p}`);scan().then(watchFolders);if(location.hash.startsWith('#settings'))V.settings()}
 async function addFolder(){if(NATIVE){const p=await NATIVE.pickFolder();if(p)await addRoot(p);return}
  if(hasFSA){try{const h=await showDirectoryPicker({id:'music',mode:'read'});
    const roots=(await db.get('handles','roots'))||[];for(const r of roots)if(await r.handle.isSameEntry(h))return toast('That folder is already in your library');
@@ -701,7 +713,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)dlPoll()})
 /* ---------- skins and themes ---------- */
 const ACT={};
 const LAYOUTS={tracklight:'Tracklight',classic:'Classic',deck:'Deck',editorial:'Editorial',compact:'Compact'};
-const FONTS=['Figtree','Barlow','Barlow Condensed','Archivo','Inter','Space Grotesk'];
+const FONTS=['Figtree','Inter','Manrope','DM Sans','IBM Plex Sans','Archivo','Barlow','Barlow Condensed','Space Grotesk','Playfair Display','JetBrains Mono','System'];
+const fontName=f=>f==='System'?"Your system's font":f;
+const fontCss=f=>f==='System'?'system-ui,-apple-system,"Segoe UI"':`'${f}'`;
 const TOK=['bg','panel','card','raise','line','line2','ink','mut','acc','onacc'];
 const TOKN={bg:'Background',panel:'Panels',card:'Cards and bars',raise:'Buttons and hovers',line:'Dividers',line2:'Borders',ink:'Text',mut:'Quiet text',acc:'Accent',onacc:'Text on accent'};
 const SKINS={
@@ -711,23 +725,35 @@ const SKINS={
  editorial:{name:'Editorial',layout:'editorial',font:'Archivo',head:'Archivo',headw:900,caps:false,corners:'pill',light:true,colors:{bg:'#fbfbfa',panel:'#fbfbfa',card:'#f1f0ed',raise:'#e7e5e0',line:'#e2e0db',line2:'#c9c6bf',ink:'#141414',mut:'#5e5e5e',acc:'#d8263a',onacc:'#ffffff'}},
  compact:{name:'Compact',layout:'compact',font:'Inter',head:'Space Grotesk',headw:700,caps:false,corners:'soft',colors:{bg:'#0b0c10',panel:'#0f1115',card:'#13151b',raise:'#1f232c',line:'#1e2129',line2:'#2a2e39',ink:'#e6e8ec',mut:'#8a90a0',acc:'#f03a4c',onacc:'#0b0c10'}}};
 let customSkins=lsGet('tl.skins',[]);const saveSkins=()=>lsSet('tl.skins',customSkins);
+for(const [k,v] of Object.entries(SKINS))v.id=k;
 const skinById=id=>SKINS[id]||customSkins.find(x=>x.id===id)||SKINS.tracklight;
 const RADII={square:['0px','0px','0px','0px'],soft:['8px','10px','4px','10px'],round:['8px','50%','0px','8px'],pill:['999px','50%','0px','14px']};
 const hexMix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+// what you've changed on a skin without editing it: button shape and fonts, kept per skin
+const skinPrefs=id=>((S.skinPrefs||{})[id])||{};
 function applySkin(sk){sk=sk||skinById(S.skin||'tracklight');const c={...SKINS.classic.colors,...(sk.colors||{})},r=document.documentElement.style;
  const set=(k,v)=>r.setProperty(k,v);set('--bg',c.bg);set('--panel',c.panel);set('--card',c.card);set('--raise',c.raise);set('--hover',c.raise);set('--line',c.line);set('--line2',c.line2);set('--ink',c.ink);set('--ink0',c.ink);set('--bg0',c.bg);set('--mut',c.mut);set('--dim',hexMix(c.mut,c.bg,.35));set('--acc',c.acc);set('--acc-h',hexMix(c.acc,c.ink,.2));set('--on-acc',c.onacc);
- set('--font',`'${sk.font||'Figtree'}'`);set('--head',`'${sk.head||sk.font||'Figtree'}'`);set('--headw',String(sk.headw||800));set('--headcase',sk.caps?'uppercase':'none');
+ set('--font',fontCss(sk.font||'Figtree'));set('--head',fontCss(sk.head||sk.font||'Figtree'));set('--headw',String(sk.headw||800));set('--headcase',sk.caps?'uppercase':'none');
  const light=sk.light??(parseInt(c.bg.slice(1,3),16)>128);set('--hm1',light?'22%':'100%');set('--hm2',light?'10%':'45%');r.colorScheme=light?'light':'dark';
- const [rb,rr,rc,rp]=RADII[sk.corners]||RADII.round;set('--rb',rb);set('--rr',rr);set('--rc',rc);set('--rp',rp);
+ let [rb,rr,rc,rp]=RADII[sk.corners]||RADII.round;
+ // button shape is remembered per skin: 'squircle' turns circles and corners into rounded squares
+ const pf=skinPrefs(sk.id||S.skin||'tracklight'),sq=pf.shape==='squircle';if(sq){rb='12px';rr='32%'}document.body.classList.toggle('sq',sq);
+ if(pf.font)set('--font',fontCss(pf.font));if(pf.head)set('--head',fontCss(pf.head));
+ set('--rb',rb);set('--rr',rr);set('--rc',rc);set('--rp',rp);
  document.body.dataset.layout=LAYOUTS[sk.layout]?sk.layout:'tracklight';
  $('#userskin').textContent=String(sk.css||'').replace(/<\/?style/gi,'');
  if(NATIVE&&NATIVE.titleBar)NATIVE.titleBar(c.bg,c.mut).catch(()=>{});}
-function useSkin(id){S.skin=id;saveS();applySkin();if(location.hash==='#settings')V.settings()}
+function useSkin(id){S.skin=id;saveS();applySkin();if(location.hash.startsWith('#settings'))V.settings()}
 const skinCard=(id,sk,on)=>`<button class="skin ${on?'on':''}" data-act="skinuse" data-id="${esc(id)}"><span class="sw2">${['bg','card','acc','ink'].map(k=>`<i style="background:${esc((sk.colors||{})[k]||'#000')}"></i>`).join('')}</span><b>${esc(sk.name)}</b><small>${esc(LAYOUTS[sk.layout]||'Classic')} layout${SKINS[id]?'':' • yours'}</small></button>`;
 function appearancePanel(){const cur=S.skin||'tracklight';return`<div class="panel"><h3>Appearance</h3><p class="note" style="margin:0 0 14px">Pick a skin, or make your own: start from any layout and choose its colours, fonts and corners. Skins can be shared as a code or a .tlskin file.</p>
  <div class="skins">${Object.entries(SKINS).map(([id,sk])=>skinCard(id,sk,cur===id)).join('')}${customSkins.map(sk=>skinCard(sk.id,sk,cur===sk.id)).join('')}</div>
+ <h4 class="subh">Adjust ${esc(skinById(cur).name)}</h4><p class="note" style="margin:0 0 12px">These apply to this skin only. Each skin remembers its own.</p>
+ <div class="tedit" style="margin-bottom:18px">${(()=>{const pf=skinPrefs(cur),sk=skinById(cur),fo=(id,v,own)=>`<select id="${id}" data-pref><option value="">Skin's own (${esc(fontName(own))})</option>${FONTS.map(f=>`<option value="${esc(f)}" ${f===v?'selected':''}>${esc(fontName(f))}</option>`).join('')}</select>`;
+  return`<label>Button shape<select id="bshape" data-pref><option value="">Skin's own (${esc({square:'square',soft:'soft',round:'round',pill:'pill'}[sk.corners]||'round')})</option><option value="squircle" ${pf.shape==='squircle'?'selected':''}>Squircle (rounded squares)</option></select></label>
+  <label>Text font${fo('bfont',pf.font,sk.font||'Figtree')}</label><label>Heading font${fo('bhead',pf.head,sk.head||sk.font||'Figtree')}</label>`})()}</div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="skinnew">${I('plus')} Make a skin</button>${SKINS[cur]?'':`<button class="btn" data-act="skinedit">Edit this skin</button>`}<button class="btn" data-act="skinimport">${I('dl')} Import a skin</button></div></div>`}
 ACT.skinuse=b=>useSkin(b.dataset.id);
+document.addEventListener('change',e=>{if(!e.target.matches('[data-pref]'))return;const cur=S.skin||'tracklight';const pf={...skinPrefs(cur)};const k={bshape:'shape',bfont:'font',bhead:'head'}[e.target.id];if(e.target.value)pf[k]=e.target.value;else delete pf[k];S.skinPrefs={...(S.skinPrefs||{}),[cur]:pf};saveS();applySkin()});
 ACT.skinnew=()=>skinEditor({...JSON.parse(JSON.stringify(skinById(S.skin||'tracklight'))),id:'s'+Date.now().toString(36),name:'My skin',css:skinById(S.skin||'tracklight').css||''},true);
 ACT.skinedit=()=>skinEditor(JSON.parse(JSON.stringify(skinById(S.skin))),false);
 const skinCode=sk=>'TLSKIN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({name:sk.name,layout:sk.layout,font:sk.font,head:sk.head,headw:sk.headw,caps:!!sk.caps,corners:sk.corners,light:sk.light,colors:sk.colors,css:sk.css||''}))));
@@ -738,7 +764,7 @@ ACT.skinimport=()=>{modal(`<h3>Import a skin <button class="ib" data-close aria-
  const done=sk=>{customSkins.push(sk);saveSkins();closeModal();useSkin(sk.id);toast(`Skin “${sk.name}” added`)};
  $('#skgo').onclick=()=>{try{done(parseSkin($('#skc').value))}catch(e){$('#skerr').textContent=e.message}};
  $('#skf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{done(parseSkin(await f.text()))}catch(err){$('#skerr').textContent=err.message}}};
-function skinEditor(sk,isNew){const was=S.skin||'tracklight';const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+function skinEditor(sk,isNew){const was=S.skin||'tracklight';const opt=(arr,v)=>arr.map(x=>`<option value="${esc(x)}" ${x===v?'selected':''}>${esc(fontName(x))}</option>`).join('');
  modal(`<h3>${isNew?'Make a skin':'Edit skin'} <button class="ib" data-close aria-label="Close">${I('x')}</button></h3><p class="note" style="margin:0 0 14px">Changes show straight away. Nothing is kept until you save.</p>
  <div class="field"><label for="skn">Name</label><input id="skn" value="${esc(sk.name)}" maxlength="40"></div>
  <div class="tedit" style="margin-bottom:14px"><label>Layout<select id="skl">${Object.entries(LAYOUTS).map(([k,n])=>`<option value="${k}" ${k===sk.layout?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -849,7 +875,7 @@ function renderLib(){$$('#chips .chip').forEach(c=>c.classList.toggle('on',c.dat
   playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="li" data-href="#playlist-${esc(p.id)}" data-ctx="pl:${esc(p.id)}"><div class="th">${coverEl(c,'list')}</div><div class="tx"><div class="n">${esc(p.name)}</div><div class="m">Playlist • ${songs_(plCount(p))}</div></div></div>`}).join('')}
  else if(libF==='albums'){h=[...L.albums.values()].sort((a,b)=>b.mtime-a.mtime).slice(0,300).map(a=>`<div class="li" data-href="#album-${a.id}" data-id="${a.id}"><div class="th">${coverEl(a.cover)}</div><div class="tx"><div class="n">${esc(a.title)}</div><div class="m">Album • ${esc(a.artist)}</div></div></div>`).join('')}
  else{h=[...L.artists.values()].filter(a=>a.albums.length).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,400).map(a=>`<div class="li" data-href="#artist-${a.id}"><div class="th">${coverEl(a.cover,'person')}</div><div class="tx"><div class="n">${esc(a.name)}</div><div class="m">Artist</div></div></div>`).join('')}
- if(!L.list.length&&libF!=='playlists')h=`<p class="note" style="padding:8px 16px">Add a music folder in <a href="#settings" style="text-decoration:underline">Settings</a> to see your ${libF}.</p>`;
+ if(!L.list.length&&libF!=='playlists')h=`<p class="note" style="padding:8px 16px">Add a music folder in <a href="#settings-library" style="text-decoration:underline">Settings</a> to see your ${libF}.</p>`;
  $('#libl').innerHTML=h;markActiveLib();markPlaying()}
 function markActiveLib(){$$('.li[data-href]').forEach(l=>l.classList.toggle('on',l.dataset.href==='#'+(location.hash.slice(1)||'home')))}
 $('#libl').onclick=e=>{const l=e.target.closest('[data-href]');if(l)location.hash=l.dataset.href};
@@ -948,7 +974,7 @@ async function importDialog(tab){tab=tab||(S.spClient?'mine':'link');let st={sig
   $('#ilf').onsubmit=async e=>{e.preventDefault();const b=$('#igo');b.disabled=true;b.textContent='Importing…';const link=$('#ilk').value;
    try{let r=null;if(st.signedIn){try{r=await NATIVE.integ.spPlaylist(link)}catch{r=null}}if(!r)r=await NATIVE.integ.spEmbed(link);saveImported(r.name,r.items);if(r.partial)toast('Imported the first 100 songs. Sign in to Spotify in Settings to import the rest.')}
    catch(err){$('#ierr').textContent=ipcMsg(err);b.disabled=false;b.textContent='Import'}};return}
- if(!st.signedIn){body.innerHTML=`<p class="note" style="margin:0 0 16px">To list your playlists here, connect your Spotify in Settings. You can also paste a playlist link or use a CSV file, which need no sign-in.</p><div class="btns"><button class="btn" data-act="sphow">How to connect</button><button class="btn" data-itab2="link">Paste a link</button><a class="btn pri" href="#settings" data-close>Open Settings</a></div>`;$('[data-itab2]').onclick=()=>importDialog('link');return}
+ if(!st.signedIn){body.innerHTML=`<p class="note" style="margin:0 0 16px">To list your playlists here, connect your Spotify in Settings. You can also paste a playlist link or use a CSV file, which need no sign-in.</p><div class="btns"><button class="btn" data-act="sphow">How to connect</button><button class="btn" data-itab2="link">Paste a link</button><a class="btn pri" href="#settings-accounts" data-close>Open Settings</a></div>`;$('[data-itab2]').onclick=()=>importDialog('link');return}
  body.innerHTML='<p class="note">Loading your playlists…</p>';
  try{const pls=await NATIVE.integ.spPlaylists();body.innerHTML=pls.length?`<div style="max-height:50vh;overflow:auto;margin:0 -8px">${pls.map((x,i)=>`<button class="dv" data-ipl="${i}"><span class="ic" style="display:grid;place-items:center;background:var(--line2)">${I('list')}</span><span><b>${esc(x.name)}</b><small>${x.count} songs${x.owner?' • '+esc(x.owner):''}</small></span></button>`).join('')}</div><p id="ierr" class="err"></p>`:'<p class="note">No playlists found on this account.</p>';
   $$('[data-ipl]').forEach(b=>b.onclick=async()=>{const x=pls[+b.dataset.ipl];$$('[data-ipl]').forEach(y=>y.disabled=true);b.querySelector('small').textContent='Importing…';try{const r=await NATIVE.integ.spPlaylist('spotify:playlist:'+x.id);saveImported(r.name||x.name,r.items)}catch(err){$('#ierr').textContent=ipcMsg(err);$$('[data-ipl]').forEach(y=>y.disabled=false)}})}
@@ -1063,7 +1089,7 @@ async function wireAccounts(){if(!$('#spf'))return;
 /* ---------- views ---------- */
 const V={};
 V.home=()=>{const h=new Date().getHours();const greet=(h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.userName?', '+esc(S.userName):'');
- if(!L.list.length){setView(`<div class="empty"><h1>${greet}</h1><p>Point Tracklight at the folder where your music lives. It reads the tags and artwork and builds your library. Nothing leaves your computer.</p><button class="btn pri" data-act="addf">${I('folder')} Choose music folder</button>${dlOn()?'':`<p class="note" style="margin-top:24px">Run Lidarr or SoulSync? <a href="#settings" style="text-decoration:underline">Connect it in Settings</a> to search for and add new artists.</p>`}</div>`,'#3a1f22');return}
+ if(!L.list.length){setView(`<div class="empty"><h1>${greet}</h1><p>Point Tracklight at the folder where your music lives. It reads the tags and artwork and builds your library. Nothing leaves your computer.</p><button class="btn pri" data-act="addf">${I('folder')} Choose music folder</button>${dlOn()?'':`<p class="note" style="margin-top:24px">Run Lidarr or SoulSync? <a href="#settings-downloads" style="text-decoration:underline">Connect it in Settings</a> to search for and add new artists.</p>`}</div>`,'#3a1f22');return}
  const rec=recent.map(id=>L.albums.get(id)).filter(Boolean);const added=[...L.albums.values()].sort((a,b)=>b.mtime-a.mtime);
  const quick=[{liked:1},...(rec.length?rec:added).slice(0,7)];
  const topArtists=[...L.artists.values()].filter(a=>a.albums.length).map(a=>({a,n:a.tracks.reduce((s,t)=>s+(plays[t.key]||0),0)})).sort((x,y)=>y.n-x.n||x.a.name.localeCompare(y.a.name)).slice(0,12).map(x=>x.a);
@@ -1310,9 +1336,12 @@ V.playlist=id=>{const p=playlists.find(x=>x.id===id);if(!p)return notFound();con
  ${miss.length?missingSection(p,miss):''}</div>`,c?.color||'#3a3a3a')};
 ACT.plmenu=(b)=>{const r=b.getBoundingClientRect();plMenu({clientX:r.left,clientY:r.bottom+4},b.dataset.id)};
 
-V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Settings</h1></div>
+V.settings=sec=>{setView(`<div class="pad" style="padding-top:8px"><div class="sethead"><h1 style="font-size:32px;margin:8px 0 0">Settings</h1><label class="setq">${I('search')}<input id="setq" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off"></label></div></div>
+<div class="setwrap"><nav class="setnav" aria-label="Settings sections"><button class="setl" data-sec="appearance">${I('palette')}<span>Appearance</span></button><button class="setl" data-sec="library">${I('folder')}<span>Library</span></button><button class="setl" data-sec="downloads">${I('dl')}<span>Downloads</span></button><button class="setl" data-sec="accounts">${I('link')}<span>Accounts</span></button><button class="setl" data-sec="you">${I('person')}<span>You and Recap</span></button><button class="setl" data-sec="about">${I('info')}<span>About and updates</span></button></nav><div class="setbody">
+ <section class="sset" data-sec="appearance" aria-label="Appearance">
  ${appearancePanel()}
- <div class="panel"><h3>You</h3><form id="namef"><div class="field" style="margin-bottom:8px"><label for="uname">Your name</label><div style="display:flex;gap:8px"><input id="uname" value="${esc(S.userName||'')}" maxlength="40" placeholder="Tracklight says hello with it"><button type="button" class="btn" id="udice" title="Pick a name for me">${I('shuffle')} Surprise me</button><button class="btn pri">Save</button></div></div></form></div>
+ </section>
+ <section class="sset" data-sec="library" aria-label="Library">
  <div class="panel"><h3>Music folders</h3>
   <div id="roots">${L.roots.length?L.roots.map((r,i)=>`<div class="lrow" style="margin:0;padding:8px 0"><div class="th">${I('folder')}</div><div style="min-width:0"><div class="t">${esc(r.name)}</div>${r.path?`<div class="m">${r.offline?'<span class="tag r">Can’t reach right now</span>':''}${esc(r.path)}${NATIVE?` • ${songs_(L.list.filter(t=>t.path.startsWith(r.name+'/')).length)}${r.size?` • ${gb(r.size)}`:''}<span class="fsdrv" data-p="${esc(r.path)}"></span>`:''}</div>`:''}</div><div class="act"><button class="btn" data-act="rmroot" data-i="${i}">Remove</button></div></div>`).join(''):`<p class="note">${L.mode==='files'?'Using a folder picked this session.':'No folder yet.'}</p>`}</div>
   ${NATIVE?`<p class="note" id="fstot" style="margin:8px 0 0"></p><label class="chk" style="margin:14px 0 0"><input type="checkbox" id="fwatch" ${S.watch!==false?'checked':''}> Watch these folders and update the library automatically when music is added, changed or removed</label>`:''}
@@ -1323,6 +1352,8 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
   <label class="chk"><input type="checkbox" id="oart" ${S.onlineArt!==false?'checked':''}> Find missing album covers and artist photos online</label>
   <p class="note" style="margin:-6px 0 16px">Covers come from your files and album folders first. Anything still missing is looked up on MusicBrainz and the Cover Art Archive, then Deezer. Only artist and album names are sent. Albums with no match are tried again after two weeks.</p>
   <button class="btn" data-act="artnow">${I('search')} Find missing artwork now</button></div>`:''}
+ </section>
+ <section class="sset" data-sec="downloads" aria-label="Downloads">
  <div class="panel" data-raw><h3>Download services</h3><p class="note" style="margin:0 0 16px">Tracklight can send what you want to download to Lidarr, SoulSync or both. Turn off both if you only want to play your own music.</p>
   <label class="chk" style="margin:0 0 6px"><input type="checkbox" id="dlbaron" ${S.dlbar!==false?'checked':''}> Show the download bar at the bottom while something downloads</label>
   ${['lidarr','soulsync'].map(k=>{const c=S.svc[k];return`<form class="svcf" data-k="${k}" style="border-top:1px solid #2a2a2a;padding-top:14px;margin-top:14px"><label class="chk"><input type="checkbox" name="on" ${c.on?'checked':''}> <b>Use ${SVCN[k]}</b></label>
@@ -1330,12 +1361,21 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
    <div class="field"><label>API key</label><input name="key" type="password" value="${esc(c.key)}" placeholder="${k==='lidarr'?'Lidarr → Settings → General → API Key':'An admin key from SoulSync → Settings → System → API'}" autocomplete="off"></div>
    ${k==='soulsync'?'<p class="note" style="margin:-6px 0 12px">In SoulSync, open Settings → System → API, tick “Answer as Lidarr at /lidarr” and choose which profile requests go to. Generate the key there with the type set to Admin: a Read key is refused. Use the address without /lidarr.</p>':''}
    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn pri">Save and test</button><span class="note svcr"></span></div></div></form>`}).join('')}</div>
+ </section>
+ <section class="sset" data-sec="accounts" aria-label="Accounts">
+ ${NATIVE&&NATIVE.integ?accountPanels():''}
+ </section>
+ <section class="sset" data-sec="you" aria-label="You and Recap">
+ <div class="panel"><h3>You</h3><form id="namef"><div class="field" style="margin-bottom:8px"><label for="uname">Your name</label><div style="display:flex;gap:8px"><input id="uname" value="${esc(S.userName||'')}" maxlength="40" placeholder="Tracklight says hello with it"><button type="button" class="btn" id="udice" title="Pick a name for me">${I('shuffle')} Surprise me</button><button class="btn pri">Save</button></div></div></form></div>
+ <div class="panel"><h3>Tracklight Recap</h3><p class="note" style="margin:0 0 12px">Tracklight keeps a private record of what you play on this PC, and every December turns it into your year in music. Songs count once you have listened for 30 seconds.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn pri" href="#wrapped-${new Date().getFullYear()}">${I('play')} Your ${new Date().getFullYear()} so far</a>${new Date().getMonth()===0?`<a class="btn" href="#wrapped-${new Date().getFullYear()-1}">${new Date().getFullYear()-1} Recap</a>`:''}</div></div>
+ </section>
+ <section class="sset" data-sec="about" aria-label="About and updates">
  ${NATIVE&&NATIVE.update?`<div class="panel"><h3>Updates</h3><p class="note" style="margin:0 0 8px">Tracklight ${esc(APPV)}. New versions download from GitHub automatically and install when you restart.</p><p id="updst" class="note" style="margin:0 0 12px">${esc(updText())}</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" data-act="updcheck">${I('refresh')} Check for updates</button><button class="btn pri" data-act="updinstall" id="updnow" ${UPD.state==='ready'?'':'hidden'}>Restart to update</button></div></div>`:''}
- ${NATIVE&&NATIVE.integ?accountPanels():''}
- <div class="panel"><h3>Tracklight Recap</h3><p class="note" style="margin:0 0 12px">Tracklight keeps a private record of what you play on this PC, and every December turns it into your year in music. Songs count once you have listened for 30 seconds.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn pri" href="#wrapped-${new Date().getFullYear()}">${I('play')} Your ${new Date().getFullYear()} so far</a>${new Date().getMonth()===0?`<a class="btn" href="#wrapped-${new Date().getFullYear()-1}">${new Date().getFullYear()-1} Recap</a>`:''}</div></div>
- <div class="panel"><h3>Keyboard</h3><p class="note" style="margin:0">Space play or pause • ← → skip 5 seconds • Shift ← → previous or next song • / search • Double-click or Enter on a song to play it • Right-click songs and albums for more.</p></div>`,'#2b2b2b');
- wireAccounts();
+ <div class="panel"><h3>Keyboard</h3><p class="note" style="margin:0">Space play or pause • ← → skip 5 seconds • Shift ← → previous or next song • / search • Double-click or Enter on a song to play it • Right-click songs and albums for more.</p></div>
+ </section>
+<p class="note" id="setnone" hidden style="padding:8px 0">No settings match that. Try another word.</p></div></div>`,'#2b2b2b');
+ setSec(sec||lsGet('tl.setsec','appearance'));wireAccounts();
  $('#namef').onsubmit=e=>{e.preventDefault();S.userName=$('#uname').value.trim();saveS();toast(S.userName?`Hello, ${S.userName}`:'Name cleared')};$('#udice').onclick=()=>{$('#uname').value=pun()};
  if($('#dlbaron'))$('#dlbaron').onchange=e=>{S.dlbar=e.target.checked;saveS();dlHid.clear();dlUI()};
  if($('#fwatch'))$('#fwatch').onchange=e=>{S.watch=e.target.checked;saveS();watchFolders()};
@@ -1345,6 +1385,13 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
    const r=f.querySelector('.svcr');r.className='note svcr';r.textContent='Connecting…';const was=SVC;SVC=k;lCache={};
    try{const st=await lapi('/system/status');r.textContent=`Connected to ${SVCN[k]}${st&&st.version?' '+st.version:''}`;r.style.color='var(--acc)';dlPoll()}catch(err){r.className='err svcr';r.textContent=lErr(err)}finally{SVC=svcOn(was)?was:k;lCache={}}}});
  if(NATIVE)folderStatsUI()};
+// Settings: one section at a time, or every match while searching
+function setSec(k){if(!$(`.sset[data-sec="${k}"]`))k='appearance';lsSet('tl.setsec',k);const q=$('#setq');if(q)q.value='';
+ $$('.sset').forEach(x=>{x.hidden=x.dataset.sec!==k;x.querySelectorAll('.panel').forEach(p=>p.hidden=false)});$$('.setl').forEach(b=>{b.classList.toggle('on',b.dataset.sec===k);b.setAttribute('aria-current',b.dataset.sec===k?'page':'false')});const n=$('#setnone');if(n)n.hidden=true}
+document.addEventListener('click',e=>{const b=e.target.closest('.setl');if(b){setSec(b.dataset.sec);$('#main').scrollTop=0}});
+document.addEventListener('input',e=>{if(e.target.id!=='setq')return;const q=e.target.value.trim().toLowerCase();if(!q)return setSec(lsGet('tl.setsec','appearance'));let any=0;
+ $$('.sset').forEach(x=>{let hit=0;x.querySelectorAll('.panel').forEach(p=>{const m=p.textContent.toLowerCase().includes(q)||[...p.querySelectorAll('input,select,option')].some(i=>(i.placeholder||i.value||'').toLowerCase().includes(q));p.hidden=!m;if(m)hit=1});x.hidden=!hit;if(hit)any=1});
+ $$('.setl').forEach(b=>b.classList.remove('on'));$('#setnone').hidden=!!any});
 ACT.rmroot=async a=>{L.roots.splice(+a.dataset.i,1);await db.put('handles',NATIVE?'nroots':'roots',NATIVE?L.roots.map(({name,path,size})=>({name,path,size})):L.roots);if(!L.roots.length){L.mode='none';await db.del('handles','snapshot');await build([],false)}else scan().then(watchFolders);V.settings()};
 ACT.artnow=()=>artTask(true);
 ACT.updcheck=()=>NATIVE.update.check();ACT.updinstall=()=>NATIVE.update.install();
@@ -1384,7 +1431,7 @@ const queueProgress=r=>{const p=r.size?Math.max(0,Math.min(100,(1-r.sizeleft/r.s
 const lAlbumCard=(a,artist,extra='')=>{const src=limg(a.images,'cover');return`<div class="card" ${artist?.id?`data-href="#lartist-${artist.id}"`:''}><div class="cv">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:I('album')}</div><div class="cn">${esc(a.title||'Unknown')}</div><div class="cs">${esc(artist?.artistName||'')}</div>${extra}</div>`};
 const ltabs=cur=>`<div class="tabs">${[['lidarr','Artists'],['lwanted','Wanted'],['lqueue','Queue'],['lcal','Upcoming']].map(([h,n])=>`<a class="chip ${h===cur?'on':''}" href="#${h}" style="text-decoration:none">${n}</a>`).join('')}<span style="flex:1"></span><button class="btn pri" data-act="lnew">${I('plus')} Add artist</button></div>`;
 const lhead=(t,sub)=>`<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0;display:flex;gap:12px;align-items:center">${I('radar')} ${esc(t)}</h1>${sub?`<p class="note" style="margin:4px 0 0">${sub}</p>`:''}</div>`;
-const lNeed=()=>{if(dlOn())return false;setView(`<div class="empty" data-raw><h1>Connect a download service</h1><p>Add Lidarr or SoulSync in Settings to search for new artists, keep an eye on downloads and fill gaps in your collection.</p><a class="btn pri" href="#settings">Open settings</a></div>`,'#1d3b4a');return true};
+const lNeed=()=>{if(dlOn())return false;setView(`<div class="empty" data-raw><h1>Connect a download service</h1><p>Add Lidarr or SoulSync in Settings to search for new artists, keep an eye on downloads and fill gaps in your collection.</p><a class="btn pri" href="#settings-downloads">Open settings</a></div>`,'#1d3b4a');return true};
 const lFail=(e,tab)=>setView(lhead('Lidarr')+ltabs(tab)+`<div class="panel"><p class="err" style="margin:0">${esc(lErr(e))}</p></div>`,'#1d3b4a');
 ACT.lnew=()=>{location.hash='search';setTimeout(()=>{const q=$('#q');q.focus();q.select()},0)};
 

@@ -7,7 +7,9 @@ lib = open('node_modules/jsmediatags/dist/jsmediatags.min.js', encoding='utf-8')
 os.makedirs('app/fonts', exist_ok=True)
 ff = ''
 FONTS = {'Figtree': ('figtree', (400, 500, 600, 700, 800, 900)), 'Barlow Condensed': ('barlow-condensed', (500, 600, 700, 800)), 'Barlow': ('barlow', (400, 500, 600, 700)),
-         'Archivo': ('archivo', (400, 500, 600, 700, 800, 900)), 'Inter': ('inter', (400, 500, 600, 700, 800)), 'Space Grotesk': ('space-grotesk', (500, 600, 700))}
+         'Archivo': ('archivo', (400, 500, 600, 700, 800, 900)), 'Inter': ('inter', (400, 500, 600, 700, 800)), 'Space Grotesk': ('space-grotesk', (500, 600, 700)),
+         'Manrope': ('manrope', (400, 500, 600, 700, 800)), 'DM Sans': ('dm-sans', (400, 500, 600, 700, 800, 900)), 'IBM Plex Sans': ('ibm-plex-sans', (400, 500, 600, 700)),
+         'Playfair Display': ('playfair-display', (400, 500, 600, 700, 800, 900)), 'JetBrains Mono': ('jetbrains-mono', (400, 500, 600, 700, 800))}
 for fam, (pkg, weights) in FONTS.items():
     for w in weights:
         f = f'{pkg}-latin-{w}-normal.woff2'
