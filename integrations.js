@@ -6,6 +6,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { Client: RPC } = require('@xhayper/discord-rpc');
+const env = k => (app.isPackaged ? undefined : process.env[k]); // test switches: source runs only
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const b64url = b => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -21,16 +22,24 @@ function load() {
 }
 function save() {
   const s = JSON.stringify(sec || {});
-  fs.writeFileSync(secFile(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(s) : Buffer.from(s));
+  fs.writeFileSync(secFile(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(s) : Buffer.from(s), { mode: 0o600 });
 }
 function openUrl(url) {
-  if (process.env.TL_TEST_OPEN) return net.fetch(url).catch(() => {}); // tests: follow the URL instead of opening a browser
+  if (env('TL_TEST_OPEN')) return net.fetch(url).catch(() => {}); // tests: follow the URL instead of opening a browser
   return shell.openExternal(url);
 }
 
+/* ---------- Lidarr / SoulSync API keys ---------- */
+function svcKeys() { const k = load().svc || {}; return { lidarr: String(k.lidarr || ''), soulsync: String(k.soulsync || '') }; }
+function setSvcKey(k, v) {
+  if (k !== 'lidarr' && k !== 'soulsync') throw new Error('Unknown service');
+  v = String(v || '').trim().slice(0, 200);
+  load().svc = { ...(sec.svc || {}), [k]: v }; save();
+}
+
 /* ---------- Spotify ---------- */
-const SP_ACC = process.env.TL_SP_ACCOUNTS || 'https://accounts.spotify.com';
-const SP_API = process.env.TL_SP_API || 'https://api.spotify.com/v1';
+const SP_ACC = env('TL_SP_ACCOUNTS') || 'https://accounts.spotify.com';
+const SP_API = env('TL_SP_API') || 'https://api.spotify.com/v1';
 const SP_PORT = 43117, SP_REDIRECT = `http://127.0.0.1:${SP_PORT}/callback`;
 const donePage = msg => `<!doctype html><meta charset="utf-8"><title>Tracklight</title><body style="background:#121212;color:#fff;font:16px system-ui;display:grid;place-items:center;height:90vh"><div><h2 style="margin:0 0 8px">Tracklight</h2><p>${msg}</p></div>`;
 
@@ -48,7 +57,8 @@ async function spLogin(clientId) {
     let to;
     const srv = http.createServer((req, resp) => {
       const u = new URL(req.url, SP_REDIRECT);
-      if (u.pathname !== '/callback') { resp.writeHead(404); return resp.end(); }
+      // only Spotify's answer to this sign-in (matching state) counts; anything else is ignored
+      if (u.pathname !== '/callback' || u.searchParams.get('state') !== state) { resp.writeHead(404); return resp.end(); }
       const ok = u.searchParams.get('state') === state && u.searchParams.get('code');
       resp.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       resp.end(donePage(ok ? 'Signed in to Spotify. You can close this tab and go back to Tracklight.' : 'Spotify sign-in was cancelled. You can close this tab.'));
@@ -115,7 +125,7 @@ async function spPlaylist(ref) {
 }
 
 /* Public playlist preview: no sign-in, first 100 songs, no album names */
-const SP_EMBED = process.env.TL_SP_EMBED || 'https://open.spotify.com/embed/playlist/';
+const SP_EMBED = env('TL_SP_EMBED') || 'https://open.spotify.com/embed/playlist/';
 async function spEmbed(ref) {
   const m = /playlist[/:]([A-Za-z0-9]+)/.exec(String(ref)) || /^([A-Za-z0-9]{22})$/.exec(String(ref).trim());
   if (!m) throw new Error('Paste a Spotify playlist link, like https://open.spotify.com/playlist/…');
@@ -133,8 +143,8 @@ async function spEmbed(ref) {
 }
 
 /* ---------- cover URLs for Discord (it needs a web address, not a file) ---------- */
-const DZ = process.env.TL_DZ || 'https://api.deezer.com';
-const ITUNES = process.env.TL_ITUNES || 'https://itunes.apple.com';
+const DZ = env('TL_DZ') || 'https://api.deezer.com';
+const ITUNES = env('TL_ITUNES') || 'https://itunes.apple.com';
 const covers = new Map();
 const jget = async u => { try { const r = await net.fetch(u); return r.ok ? await r.json() : null; } catch { return null; } };
 const https = u => (u && /^https:\/\//.test(u) && u.length < 250) ? u : '';
@@ -206,8 +216,8 @@ function dcSet(a) {
 }
 
 /* ---------- Last.fm ---------- */
-const LF = process.env.TL_LASTFM_API || 'https://ws.audioscrobbler.com/2.0/';
-const LF_AUTH = process.env.TL_LASTFM_AUTH || 'https://www.last.fm/api/auth/';
+const LF = env('TL_LASTFM_API') || 'https://ws.audioscrobbler.com/2.0/';
+const LF_AUTH = env('TL_LASTFM_AUTH') || 'https://www.last.fm/api/auth/';
 async function lfCall(method, params, opts = {}) {
   const L = load().lastfm || {};
   if (!L.key || !L.secret) throw new Error('Add your Last.fm API key and shared secret first');
@@ -271,4 +281,4 @@ async function lfFlush() {
 }
 setInterval(() => lfFlush().catch(() => {}), 10 * 60 * 1000);
 
-module.exports = { spLogin, spLogout, spStatus, spPlaylists, spPlaylist, spEmbed, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble };
+module.exports = { svcKeys, setSvcKey, spLogin, spLogout, spStatus, spPlaylists, spPlaylist, spEmbed, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble };

@@ -26,6 +26,26 @@ jobs:
             dist/Tracklight-Setup-*.exe
             dist/Tracklight-Setup-*.exe.blockmap
             dist/latest.yml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-unpacked
+          path: dist/win-unpacked
+          retention-days: 1
+
+  # Start the built Windows app on a real Windows machine before anything is published
+  windows-check:
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows-unpacked, path: app }
+      - name: Self-test the Windows app
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "app\Tracklight.exe" -ArgumentList "--self-test" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Tracklight self-test failed with exit code $($p.ExitCode)" }
+          Write-Host "Windows self-test passed"
 
   linux:
     runs-on: ubuntu-latest
@@ -36,6 +56,10 @@ jobs:
       - run: npm ci
       - name: Build AppImage and .deb
         run: python3 build-app.py && npx electron-builder --linux --publish never
+      - name: Self-test the Linux app
+        run: |
+          sudo apt-get install -y -q xvfb
+          xvfb-run -a dist/linux-unpacked/tracklight --self-test --no-sandbox
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -56,6 +80,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: python3 build-app.py && npx electron-builder --mac --publish never
+      - name: Self-test the Mac app
+        run: |
+          APP=$(ls -d dist/mac*/Tracklight.app | head -1)
+          "$APP/Contents/MacOS/Tracklight" --self-test
       - uses: actions/upload-artifact@v4
         with:
           name: mac
@@ -68,13 +96,18 @@ jobs:
   # Publishes as soon as Windows and Linux are built. If GitHub's Mac machines are busy or the
   # Mac build fails, the release still goes out and the Mac files can be added by re-running it.
   release:
-    needs: [windows, linux, mac]
-    if: ${{ always() && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    needs: [windows, windows-check, linux, mac]
+    if: ${{ always() && needs.windows.result == 'success' && needs.windows-check.result == 'success' && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: out, merge-multiple: true }
+        with: { name: windows, path: out }
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: out }
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.mac.result == 'success' }}
+        with: { name: mac, path: out }
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

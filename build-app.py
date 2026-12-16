@@ -17,5 +17,15 @@ for fam, (pkg, weights) in FONTS.items():
         ff += f"@font-face{{font-family:'{fam}';font-style:normal;font-weight:{w};font-display:swap;src:url(fonts/{f}) format('woff2')}}\n"
 link = '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">'
 assert link in src
-open('app/index.html', 'w', encoding='utf-8').write(src.replace(link, '<style>' + ff + '</style>').replace('/*@@TAGS@@*/', lib))
+out = src.replace(link, '<style>' + ff + '</style>').replace('/*@@TAGS@@*/', lib)
+# Content-Security-Policy: only Tracklight's own two scripts may run (by hash); nothing injected can execute,
+# and the page can't load plugins, frames or remote code.
+import re, hashlib, base64
+hashes = ["'sha256-" + base64.b64encode(hashlib.sha256(m.encode('utf-8')).digest()).decode() + "'" for m in re.findall(r'<script>([\s\S]*?)</script>', out)]
+assert len(hashes) == 2, len(hashes)
+assert not re.search(r'\son[a-z]+="', out), 'inline event handler found'
+csp = ("default-src 'none'; script-src " + ' '.join(hashes) + "; style-src 'unsafe-inline' file:; img-src file: data: blob: https: http:; "
+       "media-src file: blob: data:; font-src file: data:; connect-src file: data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'")
+out = out.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="' + csp + '">', 1)
+open('app/index.html', 'w', encoding='utf-8').write(out)
 print('built app/index.html')
