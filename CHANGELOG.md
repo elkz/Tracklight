@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.2
+- The download bar has an × to hide it until a new download starts, and Settings → Download services can turn it off completely
+- Fixed SoulSync downloads showing as "408 × [object Object]": names are read properly, falling back to the file's folder names
+- Deck skin: more space between the playback buttons and the progress bar, and the speaker, queue and volume controls now sit at the bottom of the player, set apart by a line
+
 ## 1.3.1
 - SoulSync: when SoulSync refuses the API key (403), Tracklight now shows SoulSync's own reason and how to fix it, instead of just "SoulSync replied 403". The usual cause is a Read key: the /lidarr connection needs an Admin key
 
