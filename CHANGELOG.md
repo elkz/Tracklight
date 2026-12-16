@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0
+- Settings is split into sections (Appearance, Library, Downloads, Accounts, You and Recap, About and updates) with a menu down the side, and a "Find a setting" search
+- Button shape per skin: keep the skin's own, or switch to squircles (rounded squares)
+- Fonts per skin: change the text font and heading font of any skin without making a new one
+- Five more fonts: Manrope, DM Sans, IBM Plex Sans, Playfair Display and JetBrains Mono, plus your system's own font
+
 ## 1.3.5
 - Artist photos in download results: SoulSync doesn't send artist pictures, so Tracklight now looks them up (on Deezer, by exact name) for search results, the Downloads artist list and artist pages
 
