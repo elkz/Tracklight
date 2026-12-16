@@ -1048,7 +1048,7 @@ ACT.lfind=a=>{$('#q').value=a.dataset.n;location.hash='search'};
 const wrapYear=()=>{const d=new Date();return d.getMonth()===11?d.getFullYear():d.getMonth()===0?d.getFullYear()-1:0};
 let WRAPN={};async function countWrap(){const y=wrapYear();if(!y)return;const n=((await db.all('listens'))||[]).filter(l=>new Date(l.ts).getFullYear()===y).length;const was=WRAPN[y]||0;WRAPN[y]=n;if((was>=10)!==(n>=10)&&(location.hash||'#home')==='#home')route(true)}
 setTimeout(countWrap,1500);
-function wrapCard(){const y=wrapYear();if(!y||(WRAPN[y]||0)<10)return'';return`<a class="wrapcard" href="#wrapped-${y}"><span><small>Your year in music</small><b>Your ${y} Wrapped is here</b></span><span class="btn w">${I('play')} Let’s go</span></a>`}
+function wrapCard(){const y=wrapYear();if(!y||(WRAPN[y]||0)<10)return'';return`<a class="wrapcard" href="#wrapped-${y}"><span><small>Your year in music</small><b>Your ${y} Tracklight Recap is here</b></span><span class="btn w">${I('play')} Let’s go</span></a>`}
 async function wrapData(y){const all=((await db.all('listens'))||[]).filter(l=>new Date(l.ts).getFullYear()===y);if(!all.length)return null;
  const by=(f,w)=>{const m=new Map();for(const l of all){const k=f(l);if(!k)continue;const e=m.get(k)||{k,n:0,secs:0,l};e.n++;e.secs+=l.secs;m.set(k,e)}return[...m.values()].sort(w==='secs'?(a,b)=>b.secs-a.secs:(a,b)=>b.n-a.n||b.secs-a.secs)};
  const songs=by(l=>l.key),artists=by(l=>l.artist,'secs'),albums=by(l=>l.ak),genres=by(l=>l.genre,'secs');
@@ -1062,13 +1062,13 @@ const songImg=e=>L.byKey.get(e.l.key)?.album_.cover||'';
 let WR=null,WI=0;
 V.wrapped=async y=>{y=+y||new Date().getFullYear();setView(`<div class="empty"><h1>Wrapping up ${y}…</h1></div>`,'#3a1f22');
  const d=await wrapData(y);if(location.hash!=='#wrapped-'+y)return;
- if(!d){setView(`<div class="empty"><h1>No ${y} listening yet</h1><p>Tracklight builds your Wrapped from what you play. Songs count after 30 seconds, and everything stays on this PC.</p><a class="btn pri" href="#home">Start listening</a></div>`,'#3a1f22');return}
+ if(!d){setView(`<div class="empty"><h1>No ${y} listening yet</h1><p>Tracklight builds your Recap from what you play. Songs count after 30 seconds, and everything stays on this PC.</p><a class="btn pri" href="#home">Start listening</a></div>`,'#3a1f22');return}
  const hourName=h=>h<5?'the small hours':h<12?'the morning':h<17?'the afternoon':h<21?'the evening':'late at night';
  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
  const list=(arr,f)=>`<ol class="wl">${arr.slice(0,5).map((e,i)=>`<li><span>${i+1}</span>${f(e)}</li>`).join('')}</ol>`;
  const ts=d.songs[0],ta=d.artists[0],tal=d.albums[0],tg=d.genres[0];const sinceTxt=new Date(d.since).toLocaleDateString(undefined,{day:'numeric',month:'long'});
  WR=[
-  {c:'#f03a4c',h:`<small>Tracklight Wrapped</small><h1>Your ${y}<br>in music</h1><p>${d.n.toLocaleString()} plays since ${sinceTxt}. Let’s see what you were into.</p>`},
+  {c:'#f03a4c',h:`<small>Tracklight Recap</small><h1>Your ${y}<br>in music</h1><p>${d.n.toLocaleString()} plays since ${sinceTxt}. Let’s see what you were into.</p>`},
   {c:'#111',h:`<small>Time well spent</small><h1 class="num">${d.mins.toLocaleString()}</h1><p>minutes of music${d.mins>=1440?`. That’s ${(d.mins/1440).toFixed(1)} whole days.`:'.'} You listened on ${d.daysListened} different day${d.daysListened>1?'s':''}.</p>`},
   {c:'#1f4fd6',h:`<small>Your top song</small>${songImg(ts)?`<img class="wimg" src="${esc(songImg(ts))}" alt="">`:''}<h1>${esc(ts.l.title)}</h1><p>${esc(ts.l.artist)} • played ${ts.n} time${ts.n>1?'s':''}</p>`},
   {c:'#0e7a5f',h:`<small>Your top songs</small>${list(d.songs,e=>`<b>${esc(e.l.title)}</b><em>${esc(e.l.artist)}</em>`)}`},
@@ -1077,7 +1077,7 @@ V.wrapped=async y=>{y=+y||new Date().getFullYear();setView(`<div class="empty"><
   {c:'#111',h:`<small>Your album of the year</small>${L.albums&&[...L.albums.values()].find(a=>a.key===tal.k)?.cover?`<img class="wimg" src="${esc([...L.albums.values()].find(a=>a.key===tal.k).cover)}" alt="">`:''}<h1>${esc(tal.l.album)}</h1><p>${esc(tal.l.artist)} • ${tal.n} plays</p>`},
   ...(tg?[{c:'#c2185b',h:`<small>Your top genre</small><h1>${esc(tg.k)}</h1><p>${Math.round(tg.secs/(d.mins*60)*100)}% of your listening${d.genres[1]?`, followed by ${esc(d.genres[1].k)}${d.genres[2]?` and ${esc(d.genres[2].k)}`:''}`:''}.</p>`}]:[]),
   {c:'#1d3b4a',h:`<small>How you listen</small><h1>${DAYS[d.day]}s,<br>${hourName(d.hour)}</h1><p>That’s when the music was on most. Your longest streak was ${d.streak} day${d.streak>1?'s':''} in a row.</p>`},
-  {c:'#f03a4c',sum:1,h:`<small>Your ${y} Wrapped</small><div class="wsum"><div><h4>Top artists</h4>${list(d.artists,e=>`<b>${esc(e.k)}</b>`)}</div><div><h4>Top songs</h4>${list(d.songs,e=>`<b>${esc(e.l.title)}</b>`)}</div><div><h4>Minutes listened</h4><p class="big2">${d.mins.toLocaleString()}</p></div><div><h4>Top genre</h4><p class="big2">${esc(tg?tg.k:'—')}</p></div></div>
+  {c:'#f03a4c',sum:1,h:`<small>Your ${y} Tracklight Recap</small><div class="wsum"><div><h4>Top artists</h4>${list(d.artists,e=>`<b>${esc(e.k)}</b>`)}</div><div><h4>Top songs</h4>${list(d.songs,e=>`<b>${esc(e.l.title)}</b>`)}</div><div><h4>Minutes listened</h4><p class="big2">${d.mins.toLocaleString()}</p></div><div><h4>Top genre</h4><p class="big2">${esc(tg?tg.k:'—')}</p></div></div>
    <button class="btn w" data-act="wrapplist" data-y="${y}">${I('plus')} Save my top songs as a playlist</button>`}];
  WD=d;WI=0;wrapShow()};
 let WD=null;
@@ -1121,7 +1121,7 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
  ${NATIVE&&NATIVE.update?`<div class="panel"><h3>Updates</h3><p class="note" style="margin:0 0 8px">Tracklight ${esc(APPV)}. New versions download from GitHub automatically and install when you restart.</p><p id="updst" class="note" style="margin:0 0 12px">${esc(updText())}</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" data-act="updcheck">${I('refresh')} Check for updates</button><button class="btn pri" data-act="updinstall" id="updnow" ${UPD.state==='ready'?'':'hidden'}>Restart to update</button></div></div>`:''}
  ${NATIVE&&NATIVE.integ?accountPanels():''}
- <div class="panel"><h3>Wrapped</h3><p class="note" style="margin:0 0 12px">Tracklight keeps a private record of what you play on this PC, and every December turns it into your year in music. Songs count once you have listened for 30 seconds.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn pri" href="#wrapped-${new Date().getFullYear()}">${I('play')} Your ${new Date().getFullYear()} so far</a>${new Date().getMonth()===0?`<a class="btn" href="#wrapped-${new Date().getFullYear()-1}">${new Date().getFullYear()-1} Wrapped</a>`:''}</div></div>
+ <div class="panel"><h3>Tracklight Recap</h3><p class="note" style="margin:0 0 12px">Tracklight keeps a private record of what you play on this PC, and every December turns it into your year in music. Songs count once you have listened for 30 seconds.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn pri" href="#wrapped-${new Date().getFullYear()}">${I('play')} Your ${new Date().getFullYear()} so far</a>${new Date().getMonth()===0?`<a class="btn" href="#wrapped-${new Date().getFullYear()-1}">${new Date().getFullYear()-1} Recap</a>`:''}</div></div>
  <div class="panel"><h3>Keyboard</h3><p class="note" style="margin:0">Space play or pause • ← → skip 5 seconds • Shift ← → previous or next song • / search • Double-click or Enter on a song to play it • Right-click songs and albums for more.</p></div>`,'#2b2b2b');
  wireAccounts();
  $('#namef').onsubmit=e=>{e.preventDefault();S.userName=$('#uname').value.trim();saveS();toast(S.userName?`Hello, ${S.userName}`:'Name cleared')};$('#udice').onclick=()=>{$('#uname').value=pun()};

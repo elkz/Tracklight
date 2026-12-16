@@ -9,7 +9,7 @@ A Spotify-style desktop music player for your own music library, with Lidarr bui
 - Imports Spotify playlists and gets the missing songs through Lidarr
 - Search artists, albums and songs to add to Lidarr
 - Discord Rich Presence and Last.fm scrobbling
-- A yearly Wrapped from your own listening history, kept on your PC
+- A yearly Tracklight Recap from your own listening history, kept on your PC
 - Local folders, mapped drives and network shares
 - Updates itself from this repository's GitHub releases
 
