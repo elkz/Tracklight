@@ -1,7 +1,9 @@
 # Changelog
 
-## 1.3.3
+## 1.3.4
 - Fixed cover.jpg and folder.jpg files in album folders not being used as album covers
+
+## 1.3.3
 - The Lidarr and SoulSync menu items are now one Downloads item. With both turned on, hover over it to choose which one to use
 - Deck skin: the favourite heart sits beside the song title
 
