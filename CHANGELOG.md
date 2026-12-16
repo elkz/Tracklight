@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Wrapped is now called Tracklight Recap
+
 ## 1.1.0
 - First-run setup: pick a name (or a random musical pun) and choose your download services
 - SoulSync support alongside Lidarr, through SoulSync's Lidarr compatible API. Choose Lidarr, SoulSync, both or neither; the menu shows only the ones you use
