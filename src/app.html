@@ -53,7 +53,7 @@ input,select{font:inherit;color:var(--ink)}
 @media (max-width:900px){#app{--sbw:76px}#nav a span,#lib header span,.chips,.li .tx,#scan{display:none}#nav a{justify-content:center;padding:10px 0}#lib header{justify-content:center;padding:12px 0}#lib header .hb{display:none}.li{justify-content:center}}
 </style>
 <style>#tbar{display:none}.native #tbar{display:flex;height:36px;align-items:center;gap:10px;padding:0 16px;-webkit-app-region:drag;font-size:12px;font-weight:700;color:var(--mut);background:var(--bg);user-select:none}
-.native #tbar svg{width:16px;height:16px}.native #app{height:calc(100vh - 36px);padding-top:0}</style>
+.native #tbar svg{width:16px;height:16px}[data-os=darwin] #tbar{padding-left:84px}.native #app{height:calc(100vh - 36px);padding-top:0}</style>
 <div id="tbar"><svg viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="#f03a4c"/><path d="M3 11V7M6 11V4M9 11V6M12 11V8" stroke="#000" stroke-width="2"/></svg>Tracklight</div>
 <div id="app">
 <aside id="side">
@@ -305,15 +305,15 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 @media (max-width:1000px){.ed{grid-template-columns:1fr}}
 #navsvc{display:contents}
 /* Deck: tabs across the top, a big now-playing panel on the left */
-[data-layout=deck] .navlib,[data-layout=editorial] .navlib{display:flex!important}
+[data-layout=deck] .navlib,[data-layout=editorial] .navlib,[data-layout=tracklight] .navlib{display:flex!important}
 [data-layout=deck] #app{grid-template-columns:400px minmax(0,1fr) auto;grid-template-rows:60px minmax(0,1fr);gap:0;padding:0}
 [data-layout=deck] #side{grid-column:1/-1;grid-row:1;flex-direction:row;gap:0}
-[data-layout=deck] #nav,[data-layout=editorial] #nav{display:flex;align-items:center;gap:4px;padding:0 18px;width:100%;background:var(--panel);border-bottom:1px solid var(--line)}
-[data-layout=deck] #nav a,[data-layout=editorial] #nav a{padding:8px 14px;font-size:15px;gap:10px}
-[data-layout=deck] #nav a .ic,[data-layout=editorial] #nav a .ic{width:18px;height:18px}
+[data-layout=deck] #nav,[data-layout=editorial] #nav,[data-layout=tracklight] #nav{display:flex;align-items:center;gap:4px;padding:0 18px;width:100%;background:var(--panel);border-bottom:1px solid var(--line)}
+[data-layout=deck] #nav a,[data-layout=editorial] #nav a,[data-layout=tracklight] #nav a{padding:8px 14px;font-size:15px;gap:10px}
+[data-layout=deck] #nav a .ic,[data-layout=editorial] #nav a .ic,[data-layout=tracklight] #nav a .ic{width:18px;height:18px}
 [data-layout=deck] #nav a span{font-family:var(--head),var(--font),sans-serif;text-transform:var(--headcase);letter-spacing:.06em}
 [data-layout=deck] #nav a.on{background:var(--ink);color:var(--bg)}
-[data-layout=deck] #lib,[data-layout=editorial] #lib,[data-layout=compact] #lib{display:none}
+[data-layout=deck] #lib,[data-layout=editorial] #lib,[data-layout=tracklight] #lib,[data-layout=compact] #lib{display:none}
 [data-layout=deck] #main{grid-column:2;grid-row:2;border-radius:0}
 [data-layout=deck] #qp{grid-column:3;grid-row:2}
 [data-layout=deck] #bar{grid-column:1;grid-row:2;display:flex;flex-direction:column;align-items:stretch;gap:18px;padding:24px 28px;background:var(--card);border-right:1px solid var(--line);overflow:auto}
@@ -325,23 +325,40 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 [data-layout=deck] #ctl .r1 button{flex:1;height:46px;display:grid;place-items:center;background:var(--raise);border:1px solid var(--line2)}
 [data-layout=deck] #pp{flex:1.4!important;height:46px!important;width:auto!important;background:var(--acc)!important;color:var(--on-acc)!important}
 [data-layout=deck] #rt{justify-content:flex-start}[data-layout=deck] #vol{max-width:none}
-/* Editorial: slim player across the top, text tabs, light by default */
-[data-layout=editorial] #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:56px 54px minmax(0,1fr);gap:0;padding:0}
-[data-layout=editorial] #bar{grid-column:1/-1;grid-row:1;background:var(--ink0);color:var(--bg0);height:56px;--ink:var(--bg0);--mut:color-mix(in srgb,var(--bg0) 65%,var(--ink0));--raise:color-mix(in srgb,var(--bg0) 18%,var(--ink0));--line2:color-mix(in srgb,var(--bg0) 30%,var(--ink0))}
-[data-layout=editorial] #side{grid-column:1/-1;grid-row:2}
+/* Editorial: text tabs, a slim black player along the bottom, light by default */
+[data-layout=editorial] #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:54px minmax(0,1fr) 72px;gap:0;padding:0}
+[data-layout=editorial] #bar{grid-column:1/-1;grid-row:3;background:var(--ink0);color:var(--bg0);height:72px;--ink:var(--bg0);--mut:color-mix(in srgb,var(--bg0) 65%,var(--ink0));--raise:color-mix(in srgb,var(--bg0) 18%,var(--ink0));--line2:color-mix(in srgb,var(--bg0) 30%,var(--ink0))}
+[data-layout=editorial] #side{grid-column:1/-1;grid-row:1}
 [data-layout=editorial] #pp{background:var(--bg0)!important;color:var(--ink0)!important}
 [data-layout=editorial] #nav a.on{box-shadow:inset 0 -3px 0 var(--acc);border-radius:0}
-[data-layout=editorial] #main{grid-column:1;grid-row:3}[data-layout=editorial] #qp{grid-column:2;grid-row:3}
+[data-layout=editorial] #main{grid-column:1;grid-row:2}[data-layout=editorial] #qp{grid-column:2;grid-row:2}
 [data-layout=editorial] #np .th{width:40px;height:40px}
-/* Compact: icon rail, player docked on top, dense lists */
-[data-layout=compact] #app{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:64px minmax(0,1fr);gap:0;padding:0}
+/* Tracklight (default): tabs along the top; the player puts its controls on the left and the song in the middle */
+[data-layout=tracklight] #app{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:52px minmax(0,1fr) 80px;gap:0;padding:0}
+[data-layout=tracklight] #side{grid-column:1/-1;grid-row:1}
+[data-layout=tracklight] #nav a{position:relative;font-family:var(--head),var(--font),sans-serif}
+[data-layout=tracklight] #nav a.on{color:var(--ink)}[data-layout=tracklight] #nav a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-9px;height:3px;background:var(--acc)}
+[data-layout=tracklight] #main{grid-column:1;grid-row:2;border-radius:0}[data-layout=tracklight] #qp{grid-column:2;grid-row:2}
+[data-layout=tracklight] #bar{grid-row:3;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:38px 26px;grid-template-areas:"ctl np rt" "ctl sk rt";gap:0 28px;padding:8px 24px;align-content:center;background:var(--card);border-top:1px solid var(--line)}
+[data-layout=tracklight] #ctl{display:contents}
+[data-layout=tracklight] #ctl .r1{grid-area:ctl;gap:6px}
+[data-layout=tracklight] #ctl .r1 button{width:40px;height:40px;display:grid;place-items:center}
+[data-layout=tracklight] #pp{grid-row:auto;width:52px!important;height:52px!important;background:var(--acc)!important;color:var(--on-acc)!important}[data-layout=tracklight] #pp .ic{width:22px;height:22px}
+[data-layout=tracklight] #ctl .r1 button.on::after{bottom:2px}
+[data-layout=tracklight] #np{grid-area:np;min-width:0}[data-layout=tracklight] #np .th{width:34px;height:34px}
+[data-layout=tracklight] #np .t,[data-layout=tracklight] #np .a{display:inline;font-size:15px}[data-layout=tracklight] #np .a::before{content:" — ";color:var(--dim)}
+[data-layout=tracklight] #np>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-layout=tracklight] #ctl .r2{grid-area:sk}
+[data-layout=tracklight] #rt{grid-area:rt}
+/* Compact: icon rail, dense lists */
+[data-layout=compact] #app{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 72px;gap:0;padding:0}
 [data-layout=compact] #side{grid-column:1;grid-row:1/3}
 [data-layout=compact] #nav{height:100%;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--bg);border-right:1px solid var(--line)}
 [data-layout=compact] #nav a{width:44px;height:44px;padding:0;justify-content:center;border-radius:var(--rb)}[data-layout=compact] #nav a span{display:none}
 [data-layout=compact] #nav a.on{background:var(--raise)}[data-layout=compact] .navlib{display:flex!important}
 [data-layout=compact] #nav a[data-nav=settings]{margin-top:auto}
-[data-layout=compact] #bar{grid-column:2/-1;grid-row:1;height:64px;border-bottom:1px solid var(--line);background:var(--card)}
-[data-layout=compact] #main{grid-column:2;grid-row:2;border-radius:0}[data-layout=compact] #qp{grid-column:3;grid-row:2}
+[data-layout=compact] #bar{grid-column:2/-1;grid-row:2;height:72px;border-top:1px solid var(--line);background:var(--card)}
+[data-layout=compact] #main{grid-column:2;grid-row:1;border-radius:0}[data-layout=compact] #qp{grid-column:3;grid-row:1}
 [data-layout=compact] .grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}[data-layout=compact] .row{grid-auto-columns:minmax(130px,150px)}
 [data-layout=compact] .tr,[data-layout=compact] .thd{height:42px}[data-layout=compact] .tr .ti img{width:30px;height:30px}
 [data-layout=compact] h1.big{font-size:clamp(28px,4vw,52px)}[data-layout=compact] .hero .art{width:clamp(110px,14vw,170px)}
@@ -349,6 +366,40 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 .atable td{padding:6px 12px;border-top:1px solid var(--line);color:var(--mut)}.atable td:first-child{color:var(--ink);font-weight:600}.atable tr{cursor:pointer}.atable tr:hover td{background:var(--raise)}
 .atable .c{display:flex;align-items:center;gap:10px}.atable .c span{width:30px;height:30px;flex:none;background:var(--raise);border-radius:var(--rc);overflow:hidden}.atable .c img{width:100%;height:100%;object-fit:cover}
 /* theme editor */
+/* Mini player: when the window is made small, every skin becomes just the player */
+@media (max-width:620px),(max-height:440px){
+ #side,#main,#qp,#dlbar,#castline{display:none!important}
+ #app,.native #app{display:flex!important;padding:0!important;gap:0!important;height:100vh!important}.native #app{height:calc(100vh - 36px)!important}
+ #app #bar{flex:1;min-width:0;height:auto!important;display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:16px 20px 20px!important;border:0!important;overflow:hidden}
+ #app #np{flex-direction:column!important;align-items:center!important;gap:10px!important;width:100%;min-height:0;text-align:center;position:relative}
+ #app #np .th{width:min(72vw,calc(100vh - 250px))!important;height:auto!important;aspect-ratio:1;max-width:none!important;min-width:0;box-shadow:0 14px 36px rgba(0,0,0,.4)}
+ #app #np>div{width:100%}#app #np .t,#app #np .a{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#app #np .t{font-size:17px!important;font-weight:800}#app #np .a{font-size:13px!important}#app #np .a::before{content:none!important}
+ #app #np .lk{position:absolute;right:0;bottom:0}
+ #app #ctl{display:flex!important;flex-direction:column-reverse;width:100%;gap:10px}
+ #app #ctl .r1{width:auto!important;justify-content:center!important;gap:18px!important}
+ #app #ctl .r1 button{flex:none!important;width:auto!important;height:auto!important;background:none!important;border:0!important;display:grid;place-items:center}
+ #app #ctl .r1 .opt{display:grid!important}
+ #app #ctl .r1 #pp{width:48px!important;height:48px!important;flex:none!important;background:var(--acc)!important;color:var(--on-acc)!important}
+ [data-layout=editorial] #app #bar{background:var(--bg0)!important;color:var(--ink0);--ink:var(--ink0);--mut:color-mix(in srgb,var(--ink0) 62%,var(--bg0));--line2:color-mix(in srgb,var(--ink0) 22%,var(--bg0));--raise:color-mix(in srgb,var(--ink0) 10%,var(--bg0))}
+ #app #ctl .r2{display:flex!important;width:100%}
+ #app #rt{display:none!important}
+}
+/* A short, wide window: one strip with the cover, song and controls */
+@media (max-height:260px) and (min-width:420px){
+ #app #bar{flex-direction:row;gap:16px;padding:10px 16px!important}
+ #app #np{flex-direction:row!important;flex:1;text-align:left;gap:12px!important}
+ #app #np .th{width:calc(100vh - 56px)!important;max-width:110px!important;box-shadow:none}
+ #app #np .lk{position:static}
+ #app #ctl{width:min(46vw,320px);flex:none}
+}
+/* Very short and narrow: drop the seek bar and extras so the song and controls fit */
+@media (max-height:230px) and (max-width:419px){
+ #app #bar{gap:8px;padding:8px 12px!important}#app #ctl .r2,#app #np .lk{display:none!important}#app #ctl .r1 #pp{width:40px!important;height:40px!important}
+}
+/* Tiny: the cover goes, the controls stay */
+@media (max-height:300px) and (max-width:419px),(max-height:170px){
+ #app #np .th{display:none!important}
+}
 .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:12px}
 .skin{border:2px solid var(--line2);padding:0;text-align:left;background:var(--card);overflow:hidden}.skin.on{border-color:var(--acc)}
 .skin .sw2{height:64px;display:flex}.skin .sw2 i{flex:1}.skin b{display:block;padding:8px 10px 0}.skin small{display:block;padding:0 10px 10px;color:var(--mut)}
@@ -430,7 +481,7 @@ const db=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexe
 const AUDIO=/\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|alac|aiff?)$/i;
 const DIRIMG=/^(cover|folder|front|albumart|album)\.(jpe?g|png|webp)$/i;
 const L={list:[],byKey:new Map(),albums:new Map(),artists:new Map(),covers:new Map(),roots:[],live:false,mode:'none'};
-const NATIVE=window.tracklight||null;document.documentElement.classList.toggle('native',!!NATIVE);
+const NATIVE=window.tracklight||null;document.documentElement.classList.toggle('native',!!NATIVE);if(NATIVE)document.documentElement.dataset.os=NATIVE.platform||'';const OS=NATIVE?NATIVE.platform:'';const IS_WIN=OS==='win32',IS_MAC=OS==='darwin';
 const hasFSA=!NATIVE&&typeof window.showDirectoryPicker==='function';
 
 const dirOf=p=>{const a=p.split('/');a.pop();if(a.length>1&&/^(cd|disc|disk)\s*\d+$/i.test(a[a.length-1]))a.pop();return a.join('/')};
@@ -634,44 +685,45 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)dlPoll()})
 
 /* ---------- skins and themes ---------- */
 const ACT={};
-const LAYOUTS={classic:'Classic',deck:'Deck',editorial:'Editorial',compact:'Compact'};
+const LAYOUTS={tracklight:'Tracklight',classic:'Classic',deck:'Deck',editorial:'Editorial',compact:'Compact'};
 const FONTS=['Figtree','Barlow','Barlow Condensed','Archivo','Inter','Space Grotesk'];
 const TOK=['bg','panel','card','raise','line','line2','ink','mut','acc','onacc'];
 const TOKN={bg:'Background',panel:'Panels',card:'Cards and bars',raise:'Buttons and hovers',line:'Dividers',line2:'Borders',ink:'Text',mut:'Quiet text',acc:'Accent',onacc:'Text on accent'};
 const SKINS={
+ tracklight:{name:'Tracklight',layout:'tracklight',font:'Figtree',head:'Space Grotesk',headw:700,caps:false,corners:'square',colors:{bg:'#101012',panel:'#101012',card:'#17171a',raise:'#24242a',line:'#222227',line2:'#35353c',ink:'#f4f2f0',mut:'#a3a1a6',acc:'#f03a4c',onacc:'#101012'}},
  classic:{name:'Classic',layout:'classic',font:'Figtree',head:'Figtree',headw:900,caps:false,corners:'round',colors:{bg:'#000000',panel:'#121212',card:'#181818',raise:'#282828',line:'#2a2a2a',line2:'#3e3e3e',ink:'#ffffff',mut:'#b3b3b3',acc:'#f03a4c',onacc:'#000000'}},
  deck:{name:'Deck',layout:'deck',font:'Barlow',head:'Barlow Condensed',headw:800,caps:true,corners:'square',colors:{bg:'#14110e',panel:'#14110e',card:'#1b1712',raise:'#26201a',line:'#2b241d',line2:'#3a3128',ink:'#efe6da',mut:'#a89a89',acc:'#f03a4c',onacc:'#14110e'}},
  editorial:{name:'Editorial',layout:'editorial',font:'Archivo',head:'Archivo',headw:900,caps:false,corners:'pill',light:true,colors:{bg:'#fbfbfa',panel:'#fbfbfa',card:'#f1f0ed',raise:'#e7e5e0',line:'#e2e0db',line2:'#c9c6bf',ink:'#141414',mut:'#5e5e5e',acc:'#d8263a',onacc:'#ffffff'}},
  compact:{name:'Compact',layout:'compact',font:'Inter',head:'Space Grotesk',headw:700,caps:false,corners:'soft',colors:{bg:'#0b0c10',panel:'#0f1115',card:'#13151b',raise:'#1f232c',line:'#1e2129',line2:'#2a2e39',ink:'#e6e8ec',mut:'#8a90a0',acc:'#f03a4c',onacc:'#0b0c10'}}};
 let customSkins=lsGet('tl.skins',[]);const saveSkins=()=>lsSet('tl.skins',customSkins);
-const skinById=id=>SKINS[id]||customSkins.find(x=>x.id===id)||SKINS.classic;
+const skinById=id=>SKINS[id]||customSkins.find(x=>x.id===id)||SKINS.tracklight;
 const RADII={square:['0px','0px','0px','0px'],soft:['8px','10px','4px','10px'],round:['8px','50%','0px','8px'],pill:['999px','50%','0px','14px']};
 const hexMix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
-function applySkin(sk){sk=sk||skinById(S.skin||'classic');const c={...SKINS.classic.colors,...(sk.colors||{})},r=document.documentElement.style;
+function applySkin(sk){sk=sk||skinById(S.skin||'tracklight');const c={...SKINS.classic.colors,...(sk.colors||{})},r=document.documentElement.style;
  const set=(k,v)=>r.setProperty(k,v);set('--bg',c.bg);set('--panel',c.panel);set('--card',c.card);set('--raise',c.raise);set('--hover',c.raise);set('--line',c.line);set('--line2',c.line2);set('--ink',c.ink);set('--ink0',c.ink);set('--bg0',c.bg);set('--mut',c.mut);set('--dim',hexMix(c.mut,c.bg,.35));set('--acc',c.acc);set('--acc-h',hexMix(c.acc,c.ink,.2));set('--on-acc',c.onacc);
  set('--font',`'${sk.font||'Figtree'}'`);set('--head',`'${sk.head||sk.font||'Figtree'}'`);set('--headw',String(sk.headw||800));set('--headcase',sk.caps?'uppercase':'none');
  const light=sk.light??(parseInt(c.bg.slice(1,3),16)>128);set('--hm1',light?'22%':'100%');set('--hm2',light?'10%':'45%');r.colorScheme=light?'light':'dark';
  const [rb,rr,rc,rp]=RADII[sk.corners]||RADII.round;set('--rb',rb);set('--rr',rr);set('--rc',rc);set('--rp',rp);
- document.body.dataset.layout=LAYOUTS[sk.layout]?sk.layout:'classic';
+ document.body.dataset.layout=LAYOUTS[sk.layout]?sk.layout:'tracklight';
  $('#userskin').textContent=String(sk.css||'').replace(/<\/?style/gi,'');
  if(NATIVE&&NATIVE.titleBar)NATIVE.titleBar(c.bg,c.mut).catch(()=>{});}
 function useSkin(id){S.skin=id;saveS();applySkin();if(location.hash==='#settings')V.settings()}
 const skinCard=(id,sk,on)=>`<button class="skin ${on?'on':''}" data-act="skinuse" data-id="${esc(id)}"><span class="sw2">${['bg','card','acc','ink'].map(k=>`<i style="background:${esc((sk.colors||{})[k]||'#000')}"></i>`).join('')}</span><b>${esc(sk.name)}</b><small>${esc(LAYOUTS[sk.layout]||'Classic')} layout${SKINS[id]?'':' • yours'}</small></button>`;
-function appearancePanel(){const cur=S.skin||'classic';return`<div class="panel"><h3>Appearance</h3><p class="note" style="margin:0 0 14px">Pick a skin, or make your own: start from any layout and choose its colours, fonts and corners. Skins can be shared as a code or a .tlskin file.</p>
+function appearancePanel(){const cur=S.skin||'tracklight';return`<div class="panel"><h3>Appearance</h3><p class="note" style="margin:0 0 14px">Pick a skin, or make your own: start from any layout and choose its colours, fonts and corners. Skins can be shared as a code or a .tlskin file.</p>
  <div class="skins">${Object.entries(SKINS).map(([id,sk])=>skinCard(id,sk,cur===id)).join('')}${customSkins.map(sk=>skinCard(sk.id,sk,cur===sk.id)).join('')}</div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="skinnew">${I('plus')} Make a skin</button>${SKINS[cur]?'':`<button class="btn" data-act="skinedit">Edit this skin</button>`}<button class="btn" data-act="skinimport">${I('dl')} Import a skin</button></div></div>`}
 ACT.skinuse=b=>useSkin(b.dataset.id);
-ACT.skinnew=()=>skinEditor({...JSON.parse(JSON.stringify(skinById(S.skin||'classic'))),id:'s'+Date.now().toString(36),name:'My skin',css:skinById(S.skin||'classic').css||''},true);
+ACT.skinnew=()=>skinEditor({...JSON.parse(JSON.stringify(skinById(S.skin||'tracklight'))),id:'s'+Date.now().toString(36),name:'My skin',css:skinById(S.skin||'tracklight').css||''},true);
 ACT.skinedit=()=>skinEditor(JSON.parse(JSON.stringify(skinById(S.skin))),false);
 const skinCode=sk=>'TLSKIN1:'+btoa(unescape(encodeURIComponent(JSON.stringify({name:sk.name,layout:sk.layout,font:sk.font,head:sk.head,headw:sk.headw,caps:!!sk.caps,corners:sk.corners,light:sk.light,colors:sk.colors,css:sk.css||''}))));
 function parseSkin(txt){txt=String(txt||'').trim();let o;try{o=JSON.parse(txt.startsWith('TLSKIN1:')?decodeURIComponent(escape(atob(txt.slice(8)))):txt)}catch{throw new Error('That is not a Tracklight skin')}
  if(!o||typeof o!=='object'||!o.colors)throw new Error('That is not a Tracklight skin');const hex=/^#[0-9a-f]{6}$/i,cols={};for(const k of TOK)if(hex.test(o.colors[k]||''))cols[k]=o.colors[k];
- return{id:'s'+Date.now().toString(36),name:String(o.name||'Imported skin').slice(0,40),layout:LAYOUTS[o.layout]?o.layout:'classic',font:FONTS.includes(o.font)?o.font:'Figtree',head:FONTS.includes(o.head)?o.head:'Figtree',headw:[500,600,700,800,900].includes(+o.headw)?+o.headw:800,caps:!!o.caps,corners:RADII[o.corners]?o.corners:'round',light:typeof o.light==='boolean'?o.light:undefined,colors:{...SKINS.classic.colors,...cols},css:String(o.css||'').slice(0,20000)}}
+ return{id:'s'+Date.now().toString(36),name:String(o.name||'Imported skin').slice(0,40),layout:LAYOUTS[o.layout]?o.layout:'tracklight',font:FONTS.includes(o.font)?o.font:'Figtree',head:FONTS.includes(o.head)?o.head:'Figtree',headw:[500,600,700,800,900].includes(+o.headw)?+o.headw:800,caps:!!o.caps,corners:RADII[o.corners]?o.corners:'round',light:typeof o.light==='boolean'?o.light:undefined,colors:{...SKINS.classic.colors,...cols},css:String(o.css||'').slice(0,20000)}}
 ACT.skinimport=()=>{modal(`<h3>Import a skin <button class="ib" data-close aria-label="Close">${I('x')}</button></h3><p class="note" style="margin:0 0 12px">Paste a skin code someone shared, or choose a .tlskin file.</p><textarea id="skc" placeholder="TLSKIN1:…"></textarea><div class="field" style="margin-top:12px"><label for="skf">Or a file</label><input type="file" id="skf" accept=".tlskin,.json"></div><p id="skerr" class="err"></p><div class="btns"><button class="btn" data-close>Cancel</button><button class="btn pri" id="skgo">Import</button></div>`);
  const done=sk=>{customSkins.push(sk);saveSkins();closeModal();useSkin(sk.id);toast(`Skin “${sk.name}” added`)};
  $('#skgo').onclick=()=>{try{done(parseSkin($('#skc').value))}catch(e){$('#skerr').textContent=e.message}};
  $('#skf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{done(parseSkin(await f.text()))}catch(err){$('#skerr').textContent=err.message}}};
-function skinEditor(sk,isNew){const was=S.skin||'classic';const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+function skinEditor(sk,isNew){const was=S.skin||'tracklight';const opt=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
  modal(`<h3>${isNew?'Make a skin':'Edit skin'} <button class="ib" data-close aria-label="Close">${I('x')}</button></h3><p class="note" style="margin:0 0 14px">Changes show straight away. Nothing is kept until you save.</p>
  <div class="field"><label for="skn">Name</label><input id="skn" value="${esc(sk.name)}" maxlength="40"></div>
  <div class="tedit" style="margin-bottom:14px"><label>Layout<select id="skl">${Object.entries(LAYOUTS).map(([k,n])=>`<option value="${k}" ${k===sk.layout?'selected':''}>${n}</option>`).join('')}</select></label>
@@ -683,13 +735,13 @@ function skinEditor(sk,isNew){const was=S.skin||'classic';const opt=(arr,v)=>arr
  <details style="margin-top:14px"><summary class="note" style="cursor:pointer">Custom CSS (advanced)</summary><p class="note">Added after the skin. Every colour is a variable you can use, such as var(--acc) and var(--panel).</p><textarea id="skcss" spellcheck="false">${esc(sk.css||'')}</textarea></details>
  <div class="btns" style="justify-content:space-between;margin-top:16px;flex-wrap:wrap"><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="skcopy">Copy skin code</button><button class="btn" id="skfile">Save as file</button>${!isNew?'<button class="btn" id="skdel">Delete</button>':''}</span><span style="display:flex;gap:8px"><button class="btn" id="skcancel">Cancel</button><button class="btn pri" id="sksave">Save skin</button></span></div>`);
  const read=()=>{sk.name=$('#skn').value.trim()||'My skin';sk.layout=$('#skl').value;sk.font=$('#skfo').value;sk.head=$('#skh').value;sk.headw=+$('#skw').value;sk.corners=$('#skr').value;sk.caps=$('#skc2').checked;delete sk.light;$$('[data-tok]').forEach(x=>sk.colors[x.dataset.tok]=x.value);sk.css=$('#skcss').value;return sk};
- $('#dlg').oninput=()=>applySkin(read());$('#dlg').onchange=()=>applySkin(read());applySkin(sk);
+ $('#dlg').oninput=$('#dlg').onchange=()=>{if($('#skn'))applySkin(read());else $('#dlg').oninput=$('#dlg').onchange=null};applySkin(sk);
  modalClose=()=>applySkin();
  $('#skcancel').onclick=()=>closeModal();
  $('#sksave').onclick=()=>{read();const i=customSkins.findIndex(x=>x.id===sk.id);if(i>=0)customSkins[i]=sk;else customSkins.push(sk);saveSkins();modalClose=null;closeModal();useSkin(sk.id);toast(`Skin “${sk.name}” saved`)};
  $('#skcopy').onclick=()=>{navigator.clipboard.writeText(skinCode(read())).then(()=>toast('Skin code copied. Paste it anywhere to share.'),()=>toast('Could not copy',true))};
  $('#skfile').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(JSON.parse(decodeURIComponent(escape(atob(skinCode(read()).slice(8))))),null,2)],{type:'application/json'}));a.download=(sk.name.replace(/[^\w\- ]+/g,'')||'skin')+'.tlskin';a.click()};
- if($('#skdel'))$('#skdel').onclick=()=>{customSkins=customSkins.filter(x=>x.id!==sk.id);saveSkins();modalClose=null;closeModal();useSkin(was===sk.id?'classic':was)}}
+ if($('#skdel'))$('#skdel').onclick=()=>{customSkins=customSkins.filter(x=>x.id!==sk.id);saveSkins();modalClose=null;closeModal();useSkin(was===sk.id?'tracklight':was)}}
 
 /* ---------- text menu ---------- */
 function renderNav(){const icon='<svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9" class="s"/><circle cx="12" cy="12" r="4" class="s"/><path d="M12 12l7-7" class="s"/></svg>';
@@ -730,8 +782,8 @@ function setupWizard(step=1){const d=S._wiz=S._wiz||{name:S.userName||'',svc:{li
 
 /* ---------- updates ---------- */
 let UPD={state:'idle'},APPV='';
-function updText(){const u=UPD;return u.state==='checking'?'Checking for updates…':u.state==='downloading'?`Downloading version ${u.version||''}${u.percent?` (${u.percent}%)`:''}…`:u.state==='ready'?`Version ${u.version} is ready. Restart Tracklight to finish updating.`:u.state==='current'?'You have the latest version.':u.state==='error'?`Could not check for updates: ${u.message||'unknown error'}`:''}
-function updUI(){const b=$('#updbtn');b.hidden=UPD.state!=='ready';b.title=UPD.state==='ready'?`Install version ${UPD.version}`:'';const st=$('#updst');if(st)st.textContent=updText();const n=$('#updnow');if(n)n.hidden=UPD.state!=='ready'}
+function updText(){const u=UPD;return u.state==='checking'?'Checking for updates…':u.state==='downloading'?`Downloading version ${u.version||''}${u.percent?` (${u.percent}%)`:''}…`:u.state==='ready'?`Version ${u.version} is ready. Restart Tracklight to finish updating.`:u.state==='manual'?`Version ${u.version} is out. ${IS_MAC?'Download it and drag it into Applications, replacing the old one.':'Download the new .deb and open it to install.'}`:u.state==='current'?'You have the latest version.':u.state==='error'?`Could not check for updates: ${u.message||'unknown error'}`:''}
+function updUI(){const b=$('#updbtn'),rd=UPD.state==='ready'||UPD.state==='manual';b.hidden=!rd;b.textContent=UPD.state==='manual'?'Download update':'Restart to update';b.title=UPD.state==='ready'?`Install version ${UPD.version}`:'';const st=$('#updst');if(st)st.textContent=updText();const n=$('#updnow');if(n){n.hidden=!rd;if(UPD.state==='manual')n.textContent='Download update'}}
 if(NATIVE&&NATIVE.update){NATIVE.update.onStatus(u=>{UPD=u;updUI()});NATIVE.update.get().then(u=>{UPD=u;updUI()});NATIVE.version().then(v=>{APPV=v});$('#updbtn').onclick=()=>NATIVE.update.install()}
 
 /* ---------- connect to a speaker ---------- */
@@ -747,7 +799,7 @@ function renderPicker(){const p=$('#picker');if(!pickerOpen)return;const others=
  <div class="lbl">Select another device</div>${OUT?row('local','monitor','This computer','Tracklight'):''}${others.map(d=>row(d.id,d.type==='cast'?'castd':'speaker',d.name,devKind(d))).join('')}
  ${searching?`<p class="note" style="padding:8px">Looking for speakers on your network…</p>`:!others.length?`<p class="note" style="padding:8px">No speakers found.</p>`:''}
  <button class="btn" data-dev="rescan" style="margin-top:8px" ${searching?'disabled':''}>${I('refresh')} Search again</button>
- <p class="help">Speakers must be on the same network as this PC. The first time you connect, Windows may ask to let Tracklight through the firewall: allow it on private networks. If you use a VPN, turn on its local network sharing option.</p>`}
+ <p class="help">Speakers must be on the same network as this computer. ${IS_WIN?'The first time you connect, Windows may ask to let Tracklight through the firewall: allow it on private networks.':IS_MAC?'The first time you connect, macOS may ask whether Tracklight can accept incoming connections: click Allow.':'If your computer has a firewall turned on, allow Tracklight on your home network.'} If you use a VPN, turn on its local network sharing option.</p>`}
 function search(){searching=true;renderPicker();NATIVE.cast.discover().then(d=>{DEV=d;renderPicker()}).catch(()=>{});clearTimeout(search.t);search.t=setTimeout(()=>{searching=false;renderPicker()},8000)}
 function openPicker(){pickerOpen=true;$('#picker').classList.add('on');renderPicker();search()}
 function closePicker(){pickerOpen=false;$('#picker').classList.remove('on')}
@@ -899,7 +951,7 @@ ACT.sphow=()=>modal(`<h3>Connect your own Spotify <button class="ib" data-close 
   <li>The app belongs to you, in your own Spotify account. Nobody else can use it.</li>
   <li>Your Spotify password is only ever typed on Spotify's own page, never into Tracklight.</li>
   <li>Tracklight asks only to <i>read</i> your playlists. It can't change them, play music or see your payment details.</li>
-  <li>It signs in with PKCE, so no secret is stored. The sign-in token is encrypted on this PC with Windows' own protection and never sent anywhere else.</li>
+  <li>It signs in with PKCE, so no secret is stored. The sign-in token is encrypted on this computer with your system's own protection (Windows data protection, the macOS Keychain or your Linux keyring) and never sent anywhere else.</li>
   <li>You can cut it off at any time: sign out in Settings, or remove access at <span class="code">spotify.com/account/apps</span>.</li>
  </ul>
  <div class="btns"><button class="btn pri" data-close>Got it</button></div>`);
@@ -999,8 +1051,8 @@ V.home=()=>{const h=new Date().getHours();const greet=(h<5?'Good night':h<12?'Go
  const topArtists=[...L.artists.values()].filter(a=>a.albums.length).map(a=>({a,n:a.tracks.reduce((s,t)=>s+(plays[t.key]||0),0)})).sort((x,y)=>y.n-x.n||x.a.name.localeCompare(y.a.name)).slice(0,12).map(x=>x.a);
  const lay=document.body.dataset.layout;const stats=`${L.albums.size.toLocaleString()} albums · ${L.list.length.toLocaleString()} songs${L.roots.some(r=>r.size)?' · '+gb(L.roots.reduce((a,r)=>a+(r.size||0),0)):''}`;
  if(lay==='compact'){lsSet('tl.libtab','albums');return V.library()}
- if(lay==='deck'){setView(`${banner()}${wrapCard()}<div class="pad" style="padding-top:8px"><div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h1 class="big" style="font-size:46px;margin:8px 0 0">${greet.replace(/^Good /,'')}</h1><span class="note">${stats}</span></div></div>
-  ${section('New on the shelf',`<div class="grid">${added.slice(0,10).map(a=>albumCard(a)).join('')}</div>`,'#library')}${rec.length?section('Jump back in',`<div class="row">${rec.slice(0,12).map(a=>albumCard(a)).join('')}</div>`):''}${section('Your artists',`<div class="row">${topArtists.map(artistCard).join('')}</div>`)}<div id="hl"></div>`,'#1b1712');if(dlOn())homeLidarr();return}
+ if(lay==='deck'||lay==='tracklight'){setView(`${banner()}${wrapCard()}<div class="pad" style="padding-top:8px"><div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h1 class="big" style="font-size:46px;margin:8px 0 0">${lay==='deck'?greet.replace(/^Good /,''):greet}</h1><span class="note">${stats}</span></div></div>
+  ${section('New on the shelf',`<div class="grid">${added.slice(0,10).map(a=>albumCard(a)).join('')}</div>`,'#library')}${rec.length?section('Jump back in',`<div class="row">${rec.slice(0,12).map(a=>albumCard(a)).join('')}</div>`):''}${section('Your artists',`<div class="row">${topArtists.map(artistCard).join('')}</div>`)}<div id="hl"></div>`,lay==='deck'?'#1b1712':'#1c1c21');if(dlOn())homeLidarr();return}
  if(lay==='editorial'){const wk=Date.now()-7*864e5,newA=added.filter(a=>a.mtime>wk),n=newA.length,W=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
   const day=new Date().toLocaleDateString(undefined,{weekday:'long'})+(h<12?' morning':h<18?' afternoon':' evening');const top=added[0];
   const ago=t=>{const d=Math.round((Date.now()-t)/36e5);return d<1?'within the hour':d<24?`${d} hour${d>1?'s':''} ago`:`${Math.round(d/24)} day${d>=48?'s':''} ago`};
@@ -1247,8 +1299,8 @@ V.settings=()=>{setView(`<div class="pad" style="padding-top:8px"><h1 style="fon
   <div id="roots">${L.roots.length?L.roots.map((r,i)=>`<div class="lrow" style="margin:0;padding:8px 0"><div class="th">${I('folder')}</div><div style="min-width:0"><div class="t">${esc(r.name)}</div>${r.path?`<div class="m">${r.offline?'<span class="tag r">Can’t reach right now</span>':''}${esc(r.path)}${NATIVE?` • ${songs_(L.list.filter(t=>t.path.startsWith(r.name+'/')).length)}${r.size?` • ${gb(r.size)}`:''}<span class="fsdrv" data-p="${esc(r.path)}"></span>`:''}</div>`:''}</div><div class="act"><button class="btn" data-act="rmroot" data-i="${i}">Remove</button></div></div>`).join(''):`<p class="note">${L.mode==='files'?'Using a folder picked this session.':'No folder yet.'}</p>`}</div>
   ${NATIVE?`<p class="note" id="fstot" style="margin:8px 0 0"></p><label class="chk" style="margin:14px 0 0"><input type="checkbox" id="fwatch" ${S.watch!==false?'checked':''}> Watch these folders and update the library automatically when music is added, changed or removed</label>`:''}
   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" data-act="addf">${I('plus')} Add folder</button><button class="btn" data-act="rescan" ${L.roots.length||L.mode==='files'?'':'disabled'}>${I('refresh')} Rescan</button><button class="btn" data-act="clearcache">Clear cached tags and artwork</button></div>
-  ${NATIVE?`<form id="netf" style="margin-top:20px"><div class="field" style="margin-bottom:8px"><label for="netp">Add a network path</label><div style="display:flex;gap:8px"><input id="netp" placeholder="\\\\192.168.1.102\\music" autocomplete="off" spellcheck="false"><button class="btn">Add</button></div></div><p id="neterr" class="err" style="margin:0"></p></form>`:''}
-  <p class="note" style="margin-top:16px">${NATIVE?'Add as many folders as you like: local folders, mapped drives or network shares. Tracklight remembers them and checks them for new music every time it starts. If a share is offline, its songs stay in your library until it is back.':hasFSA?'This browser remembers your folders between visits; it may ask you to allow access again after a restart.':'This browser cannot remember folders, so you pick your music folder each time you open Tracklight (tags and artwork stay cached, so rescans are quick). In Brave, turn on brave://flags/#file-system-access-api to have it remember. Chrome and Edge remember it already.'} Point it at the folder Lidarr imports into, such as your NAS music share, and new downloads appear after a rescan.</p></div>
+  ${NATIVE?`<form id="netf" style="margin-top:20px"><div class="field" style="margin-bottom:8px"><label for="netp">Add a network path</label><div style="display:flex;gap:8px"><input id="netp" placeholder="${IS_WIN?'\\\\192.168.1.102\\music':IS_MAC?'/Volumes/music':'/mnt/nas/music'}" autocomplete="off" spellcheck="false"><button class="btn">Add</button></div></div><p id="neterr" class="err" style="margin:0"></p></form>`:''}
+  <p class="note" style="margin-top:16px">${NATIVE?`Add as many folders as you like: local folders, ${IS_WIN?'mapped drives or network shares':'external drives or network shares (connect the share first, in '+(IS_MAC?'Finder':'your file manager')+')'}. Tracklight remembers them and checks them for new music every time it starts. If a share is offline, its songs stay in your library until it is back.`:hasFSA?'This browser remembers your folders between visits; it may ask you to allow access again after a restart.':'This browser cannot remember folders, so you pick your music folder each time you open Tracklight (tags and artwork stay cached, so rescans are quick). In Brave, turn on brave://flags/#file-system-access-api to have it remember. Chrome and Edge remember it already.'} Point it at the folder Lidarr imports into, such as your NAS music share, and new downloads appear after a rescan.</p></div>
  ${NATIVE?`<div class="panel"><h3>Artwork</h3>
   <label class="chk"><input type="checkbox" id="oart" ${S.onlineArt!==false?'checked':''}> Find missing album covers and artist photos online</label>
   <p class="note" style="margin:-6px 0 16px">Covers come from your files and album folders first. Anything still missing is looked up on MusicBrainz and the Cover Art Archive, then Deezer. Only artist and album names are sent. Albums with no match are tried again after two weeks.</p>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+- New Tracklight skin, now the default: tabs along the top, and a player bar with the controls on the left and the song in the middle. Square corners. Classic, Deck, Editorial and Compact are still in Settings → Appearance
+- The player stays at the bottom in every skin (Editorial and Compact had it on top)
+- Mini player: make the window small and Tracklight becomes just the player. Tall and narrow shows a big cover; short and wide is a single strip; very small keeps only the song and controls
+- Mac and Linux versions: a universal Mac app (Apple silicon and Intel) and a Linux AppImage and .deb
+
 ## 1.2.0
 - Skins: choose Classic, Deck, Editorial or Compact in Settings → Appearance. Each has its own layout, colours, fonts and home page
   - Deck: tabs across the top and a big now-playing panel with hardware-style controls

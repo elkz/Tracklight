@@ -15,16 +15,21 @@ const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('net.notelkz.tracklight');
 
+const IS_MAC = process.platform === 'darwin';
+// Windows and the Linux AppImage update themselves; the Mac app and the .deb link to the download instead.
+const MANUAL_UPD = IS_MAC || (process.platform === 'linux' && !process.env.APPIMAGE);
 let win;
 function createWindow() {
   let st = {};
   try { st = JSON.parse(fs.readFileSync(stateFile(), 'utf8')); } catch {}
   win = new BrowserWindow({
     width: st.width || 1400, height: st.height || 880, x: st.x, y: st.y,
-    minWidth: 760, minHeight: 560, backgroundColor: '#000000', show: false,
+    // Small sizes are allowed: the window turns into a mini player as it shrinks.
+    minWidth: 280, minHeight: 150, backgroundColor: '#000000', show: false,
     title: 'Tracklight', icon: path.join(__dirname, 'build', 'icon.png'),
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 36 },
+    ...(IS_MAC
+      ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 11 } }
+      : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 36 } }),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, nodeIntegration: false }
   });
   if (st.maximized) win.maximize();
@@ -56,6 +61,7 @@ ipcMain.handle('cast-seek', (_e, t) => cast.seek(t));
 ipcMain.handle('cast-volume', (_e, v) => cast.volume(v));
 ipcMain.handle('cast-stop', () => cast.stop());
 app.on('window-all-closed', () => app.quit());
+app.on('activate', () => { if (!win || win.isDestroyed()) createWindow(); else win.show(); });
 
 /* Pick a music folder */
 ipcMain.handle('pick-folder', async () => {
@@ -78,7 +84,9 @@ ipcMain.handle('check-folder', async (_e, p) => {
     const c = e.code;
     throw new Error(c === 'ENOENT' ? `Can't find ${p}. Check the spelling, and that the share name is right.`
       : c === 'ENOTDIR' ? `${p} is a file, not a folder.`
-      : c === 'EACCES' || c === 'EPERM' || c === 'UNKNOWN' ? `Windows wouldn't let Tracklight read ${p}. Open it once in File Explorer, sign in and tick "Remember my credentials", then try again.`
+      : c === 'EACCES' || c === 'EPERM' || c === 'UNKNOWN' ? (process.platform === 'win32' ? `Windows wouldn't let Tracklight read ${p}. Open it once in File Explorer, sign in and tick "Remember my credentials", then try again.`
+        : IS_MAC ? `macOS wouldn't let Tracklight read ${p}. Connect to the share in Finder first, and if asked, allow Tracklight to access the folder in System Settings → Privacy & Security.`
+        : `You don't have permission to read ${p}. Check the share is mounted and your user can open it.`)
       : `Can't reach ${p} right now (${c || e.message}). Check the NAS is on and connected to the network.`);
   }
 });
@@ -189,10 +197,12 @@ let upd = { state: 'idle' };
 function updSend(state, extra) { upd = { state, ...extra }; if (win && !win.isDestroyed()) win.webContents.send('update-status', upd); }
 function setupUpdates() {
   if (!app.isPackaged) return;
-  autoUpdater.autoDownload = true;
+  // macOS only installs updates for apps signed with a paid Apple certificate, so the Mac
+  // build checks for new versions and links to the download instead.
+  autoUpdater.autoDownload = !MANUAL_UPD;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on('checking-for-update', () => updSend('checking'));
-  autoUpdater.on('update-available', i => updSend('downloading', { version: i.version, percent: 0 }));
+  autoUpdater.on('update-available', i => updSend(MANUAL_UPD ? 'manual' : 'downloading', { version: i.version, percent: 0 }));
   autoUpdater.on('update-not-available', () => updSend('current'));
   autoUpdater.on('download-progress', p => updSend('downloading', { version: upd.version, percent: Math.round(p.percent) }));
   autoUpdater.on('update-downloaded', i => updSend('ready', { version: i.version }));
@@ -204,7 +214,7 @@ function setupUpdates() {
 ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.handle('update-get', () => upd);
 ipcMain.handle('update-check', async () => { if (!app.isPackaged) return updSend('error', { message: 'Updates only work in the installed app' }); await autoUpdater.checkForUpdates().catch(() => {}); });
-ipcMain.handle('update-install', () => { setImmediate(() => { cast.stop().catch(() => {}); autoUpdater.quitAndInstall(true, true); }); });
+ipcMain.handle('update-install', () => { if (MANUAL_UPD) return shell.openExternal('https://github.com/elkz/Tracklight/releases/latest'); setImmediate(() => { cast.stop().catch(() => {}); autoUpdater.quitAndInstall(true, true); }); });
 
 /* ---------- Song search (Deezer) and album tracklists (MusicBrainz) for "Get new music" ---------- */
 ipcMain.handle('dz-tracks', async (_e, q) => {
@@ -267,5 +277,5 @@ ipcMain.handle('mb-rg-of', async (_e, mbid) => {
 /* Match the window's title bar to the skin */
 ipcMain.handle('title-bar', (_e, color, symbol) => {
   if (!win || win.isDestroyed() || !/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(symbol)) return;
-  try { win.setTitleBarOverlay({ color, symbolColor: symbol, height: 36 }); win.setBackgroundColor(color); } catch {}
+  try { win.setBackgroundColor(color); if (!IS_MAC) win.setTitleBarOverlay({ color, symbolColor: symbol, height: 36 }); } catch {}
 });
