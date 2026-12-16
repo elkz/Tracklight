@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- SoulSync: when SoulSync refuses the API key (403), Tracklight now shows SoulSync's own reason and how to fix it, instead of just "SoulSync replied 403". The usual cause is a Read key: the /lidarr connection needs an Admin key
+
 ## 1.3.0
 - New Tracklight skin, now the default: tabs along the top, and a player bar with the controls on the left and the song in the middle. Square corners. Classic, Deck, Editorial and Compact are still in Settings → Appearance
 - The player stays at the bottom in every skin (Editorial and Compact had it on top)
