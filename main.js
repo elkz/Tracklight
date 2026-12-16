@@ -263,3 +263,9 @@ ipcMain.handle('mb-rg-of', async (_e, mbid) => {
   const j = await mbJson(`${ART.mb}/ws/2/release/${mbid}?inc=release-groups&fmt=json`);
   return (j && j['release-group'] && j['release-group'].id) || null;
 });
+
+/* Match the window's title bar to the skin */
+ipcMain.handle('title-bar', (_e, color, symbol) => {
+  if (!win || win.isDestroyed() || !/^#[0-9a-f]{6}$/i.test(color) || !/^#[0-9a-f]{6}$/i.test(symbol)) return;
+  try { win.setTitleBarOverlay({ color, symbolColor: symbol, height: 36 }); win.setBackgroundColor(color); } catch {}
+});

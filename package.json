@@ -1,12 +1,17 @@
 {
   "name": "tracklight",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Local music player with Lidarr",
   "main": "main.js",
   "author": "Tracklight",
   "license": "UNLICENSED",
   "devDependencies": {
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/figtree": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
     "electron": "^33.4.11",
     "electron-builder": "^25.1.8",
     "jsmediatags": "3.9.7",

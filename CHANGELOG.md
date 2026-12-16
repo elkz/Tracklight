@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+- Skins: choose Classic, Deck, Editorial or Compact in Settings → Appearance. Each has its own layout, colours, fonts and home page
+  - Deck: tabs across the top and a big now-playing panel with hardware-style controls
+  - Editorial: light, magazine-style home with the player docked on top
+  - Compact: an icon rail, the player on top and your albums as a sortable table
+- Make your own skin: pick a layout, every colour, the fonts, heading style and corner shape, with live preview, plus optional custom CSS
+- Share skins as a code (TLSKIN1:…) or a .tlskin file, and import other people's
+- The window's title bar follows the skin's colours
+
 ## 1.1.1
 - Wrapped is now called Tracklight Recap
 
