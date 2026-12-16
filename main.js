@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, net, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, shell, Menu, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = require('fs/promises');
@@ -12,12 +12,17 @@ const AUDIO = /\.(mp3|flac|m4a|aac|ogg|oga|opus|wav|wma|aiff?)$/i;
 const DIRIMG = /^(cover|folder|front|albumart|album)\.(jpe?g|png|webp)$/i;
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!process.argv.includes('--self-test') && !app.requestSingleInstanceLock()) app.quit();
+// Test switches (TL_*) only work when running from source, never in the installed app
+const env = k => (app.isPackaged ? undefined : process.env[k]);
 app.setAppUserModelId('net.notelkz.tracklight');
 
 const IS_MAC = process.platform === 'darwin';
+const SELF_TEST = process.argv.includes('--self-test');
 // Windows and the Linux AppImage update themselves; the Mac app and the .deb link to the download instead.
 const MANUAL_UPD = IS_MAC || (process.platform === 'linux' && !process.env.APPIMAGE);
+const APP_URL = pathToFileURL(path.join(__dirname, 'app', 'index.html')).href;
+const openWeb = url => { try { const u = new URL(url); if (u.protocol === 'https:' || u.protocol === 'http:') shell.openExternal(u.href); } catch {} };
 let win;
 function createWindow() {
   let st = {};
@@ -30,31 +35,60 @@ function createWindow() {
     ...(IS_MAC
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 11 } }
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 36 } }),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false }
   });
   if (st.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
-  // Links to other sites open in the normal browser, never inside the app.
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+  // The window only ever shows Tracklight's own page. Links to websites open in the normal browser.
+  win.webContents.setWindowOpenHandler(({ url }) => { openWeb(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (url.split('#')[0] !== APP_URL) { e.preventDefault(); openWeb(url); } });
+  win.webContents.on('will-redirect', (e, url) => { if (url.split('#')[0] !== APP_URL) e.preventDefault(); });
+  win.webContents.on('will-attach-webview', e => e.preventDefault());
   win.on('close', () => {
-    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() })); } catch {}
+    try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }), { mode: 0o600 }); } catch {}
   });
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.whenReady().then(() => { Menu.setApplicationMenu(null); createWindow(); setupUpdates(); });
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  // Refuse camera, microphone, location, notifications and the like: Tracklight only needs to copy skin codes
+  const allow = p => p === 'clipboard-sanitized-write';
+  session.defaultSession.setPermissionRequestHandler((_wc, perm, cb) => cb(allow(perm)));
+  session.defaultSession.setPermissionCheckHandler((_wc, perm) => allow(perm));
+  createWindow();
+  if (SELF_TEST) return selfTest();
+  setupUpdates();
+});
+// Release check (--self-test): start, load the page, confirm it ran with no errors, then quit.
+// The release workflow runs this on Windows, Mac and Linux before publishing anything.
+function selfTest() {
+  const errs = [];
+  win.webContents.on('console-message', e => { if (e.level === 'error') errs.push(e.message); });
+  win.webContents.on('render-process-gone', (_e, d) => { console.log('SELF-TEST FAIL renderer', d.reason); app.exit(1); });
+  setTimeout(() => { console.log('SELF-TEST FAIL timeout'); app.exit(1); }, 60000);
+  win.webContents.once('did-finish-load', () => setTimeout(async () => {
+    let ok = false; try { ok = await win.webContents.executeJavaScript("!!document.querySelector('#main') && !!window.tracklight && typeof route === 'function'"); } catch {}
+    const real = errs.filter(m => !/Failed to load resource|ERR_/.test(m));
+    console.log(ok && !real.length ? 'SELF-TEST OK' : 'SELF-TEST FAIL ' + JSON.stringify(real).slice(0, 2000));
+    app.exit(ok && !real.length ? 0 : 1);
+  }, 4000));
+}
+app.on('web-contents-created', (_e, wc) => { wc.on('will-attach-webview', e => e.preventDefault()); });
 cast.init((ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); });
 app.on('before-quit', () => { cast.stop().catch(() => {}); integ.dcStop().catch(() => {}); });
 
 /* Speakers on the network */
 ipcMain.handle('cast-discover', () => cast.discover());
 /* Spotify, Discord, Last.fm */
+/* Lidarr and SoulSync API keys: kept encrypted with Spotify and Last.fm, not in the settings file */
+ipcMain.on('svc-keys-get', e => { e.returnValue = integ.svcKeys(); });
+ipcMain.handle('svc-key-set', (_e, k, v) => integ.setSvcKey(k, v));
 for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble'])
   ipcMain.handle('integ-' + n, (_e, ...a) => integ[n](...a));
 ipcMain.handle('cast-select', (_e, id) => cast.select(id));
-ipcMain.handle('cast-load', (_e, m) => cast.load(m));
+ipcMain.handle('cast-load', (_e, m) => { if (!m || !isMusicFile(m.abs)) throw new Error('Not a music file in your folders'); return cast.load(m); });
 ipcMain.handle('cast-play', () => cast.play());
 ipcMain.handle('cast-pause', () => cast.pause());
 ipcMain.handle('cast-seek', (_e, t) => cast.seek(t));
@@ -63,11 +97,32 @@ ipcMain.handle('cast-stop', () => cast.stop());
 app.on('window-all-closed', () => app.quit());
 app.on('activate', () => { if (!win || win.isDestroyed()) createWindow(); else win.show(); });
 
+/* ---------- Music folders ----------
+   File access is limited to folders you chose (picker or typed path), and only to music and cover files in them. */
+const rootsFile = () => path.join(app.getPath('userData'), 'roots.json');
+let roots = null, bootstrap = false;
+function loadRoots() {
+  if (roots) return roots;
+  try { roots = JSON.parse(fs.readFileSync(rootsFile(), 'utf8')).filter(x => typeof x === 'string'); }
+  catch { roots = []; bootstrap = true; setTimeout(() => { bootstrap = false; }, 120000); } // first run after updating: adopt the folders the app already has
+  return roots;
+}
+const samePath = (a, b) => process.platform === 'win32' || IS_MAC ? a.toLowerCase() === b.toLowerCase() : a === b;
+function saveRoots() { try { fs.writeFileSync(rootsFile(), JSON.stringify(roots), { mode: 0o600 }); } catch {} }
+function approve(p) { p = path.resolve(p); loadRoots(); if (!roots.some(r => samePath(r, p))) { roots.push(p); saveRoots(); } bootstrap = false; return p; }
+function inRoots(p) {
+  if (typeof p !== 'string' || !p) return false;
+  const a = path.resolve(p);
+  return loadRoots().some(root => { const rel = path.relative(process.platform === 'win32' ? root.toLowerCase() : root, process.platform === 'win32' ? a.toLowerCase() : a); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); });
+}
+const isMusicFile = p => inRoots(p) && AUDIO.test(p);
+ipcMain.handle('roots-forget', (_e, p) => { loadRoots(); roots = roots.filter(r => !samePath(r, path.resolve(String(p || '')))); saveRoots(); });
+
 /* Pick a music folder */
 ipcMain.handle('pick-folder', async () => {
-  if (process.env.TL_TEST_FOLDER) return process.env.TL_TEST_FOLDER;
+  if (env('TL_TEST_FOLDER')) return approve(env('TL_TEST_FOLDER'));
   const r = await dialog.showOpenDialog(win, { title: 'Choose your music folder', properties: ['openDirectory'] });
-  return r.canceled ? null : r.filePaths[0];
+  return r.canceled ? null : approve(r.filePaths[0]);
 });
 
 /* Check a typed folder or network path, e.g. \\NAS\Music */
@@ -79,7 +134,7 @@ ipcMain.handle('check-folder', async (_e, p) => {
     const st = await fsp.stat(p);
     if (!st.isDirectory()) throw Object.assign(new Error(), { code: 'ENOTDIR' });
     await fsp.readdir(p);
-    return path.resolve(p);
+    return approve(p);
   } catch (e) {
     const c = e.code;
     throw new Error(c === 'ENOENT' ? `Can't find ${p}. Check the spelling, and that the share name is right.`
@@ -106,6 +161,7 @@ ipcMain.handle('walk', async (_e, root) => {
       }
     }
   }
+  if (!inRoots(root)) { if (bootstrap && typeof root === 'string') approve(root); else throw new Error('That folder is not one of your music folders'); }
   await fsp.access(root);
   await walk(root, '');
   return out;
@@ -113,6 +169,7 @@ ipcMain.handle('walk', async (_e, root) => {
 
 /* Read tags, duration and embedded artwork */
 ipcMain.handle('meta', async (_e, abs) => {
+  if (!isMusicFile(abs)) throw new Error('Not a music file in your folders');
   const m = await mm.parseFile(abs, { duration: false, skipPostHeaders: true });
   const c = m.common, pic = c.picture && c.picture[0];
   return {
@@ -123,20 +180,30 @@ ipcMain.handle('meta', async (_e, abs) => {
   };
 });
 
-ipcMain.handle('read-file', async (_e, abs) => new Uint8Array(await fsp.readFile(abs)));
 
 /* Lidarr requests go through the app, so there are no browser network limits */
 ipcMain.handle('http', async (_e, url, opt) => {
-  if (!/^https?:\/\//i.test(url)) throw new Error('Lidarr address must start with http:// or https://');
-  const r = await net.fetch(url, { method: opt.method || 'GET', headers: opt.headers || {}, body: opt.body });
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) throw new Error('Lidarr address must start with http:// or https://');
+  opt = opt || {};
+  const method = ['GET', 'POST', 'PUT', 'DELETE'].includes(opt.method) ? opt.method : 'GET';
+  // follow redirects only on the same server, so the API key is never sent anywhere else
+  let u = url, r;
+  for (let hops = 0; ; hops++) {
+    r = await net.fetch(u, { method, headers: opt.headers || {}, body: typeof opt.body === 'string' ? opt.body : undefined, redirect: 'manual' });
+    const loc = r.status >= 300 && r.status < 400 && r.headers.get('location');
+    if (!loc) break;
+    const next = new URL(loc, u), cur = new URL(u);
+    if (hops >= 5 || next.hostname !== cur.hostname || !/^https?:$/.test(next.protocol)) throw new Error(`Lidarr tried to send the request to ${next.host}. Use the address Lidarr redirects to.`);
+    u = next.href;
+  }
   return { ok: r.ok, status: r.status, text: await r.text() };
 });
 
 /* ---------- Online artwork: MusicBrainz + Cover Art Archive, then Deezer ---------- */
 const ART = {
-  mb: process.env.TL_MB || 'https://musicbrainz.org',
-  caa: process.env.TL_CAA || 'https://coverartarchive.org',
-  dz: process.env.TL_DZ || 'https://api.deezer.com'
+  mb: env('TL_MB') || 'https://musicbrainz.org',
+  caa: env('TL_CAA') || 'https://coverartarchive.org',
+  dz: env('TL_DZ') || 'https://api.deezer.com'
 };
 const UA = `Tracklight/${app.getVersion()} (personal desktop music player)`;
 const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -198,7 +265,7 @@ ipcMain.handle('artist-pic', async (_e, name) => {
     const j = await getJson(`${ART.dz}/search/artist?q=${encodeURIComponent(name)}`);
     const hit = ((j && j.data) || []).find(d => norm(d.name) === k);
     const u = hit && (hit.picture_xl || hit.picture_big);
-    if (u && !/\/artist\/\//.test(u) && /^https?:\/\//.test(u)) url = u;
+    if (u && !/\/artist\/\//.test(u) && (/^https:\/\//.test(u) || (env('TL_DZ') && /^http:\/\//.test(u)))) url = u;
   } catch { return ''; } // don't cache a failed lookup
   picCache.set(k, url);
   return url;
@@ -254,7 +321,7 @@ ipcMain.handle('watch-folders', (_e, paths) => {
   for (const [p, w] of watchers) { try { w.close(); } catch {} watchers.delete(p); }
   clearInterval(pollT); pollT = null;
   let failed = 0;
-  for (const p of paths || []) {
+  for (const p of (paths || []).filter(inRoots)) {
     try {
       const w = fs.watch(p, { recursive: true, persistent: false }, (_ev, name) => { if (!name || AUDIO.test(name) || DIRIMG.test(name) || !path.extname(String(name))) libChanged(); });
       w.on('error', () => { try { w.close(); } catch {} watchers.delete(p); failed++; if (!pollT) pollT = setInterval(libChanged, 15 * 60 * 1000); });
@@ -268,6 +335,7 @@ ipcMain.handle('watch-folders', (_e, paths) => {
 
 /* ---------- Drive space for the folders in Settings ---------- */
 ipcMain.handle('folder-stats', async (_e, paths) => Promise.all((paths || []).map(async p => {
+  if (!inRoots(p)) return { path: p, error: true };
   try { const s = await fsp.statfs(p); return { path: p, free: s.bavail * s.bsize, total: s.blocks * s.bsize }; }
   catch { return { path: p, error: true }; }
 })));

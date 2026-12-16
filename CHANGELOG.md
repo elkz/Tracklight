@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.0 (security)
+A full security review. Nothing here was known to be exploited; these close every hole found and harden the rest.
+- The app's window is sandboxed and has a strict Content-Security-Policy: only Tracklight's own code can run, so even text that slipped past escaping couldn't execute
+- File access is limited to the music folders you chose, and only to music and cover files in them. The unused "read any file" function is gone
+- The window can't be navigated away from Tracklight, and camera, microphone, location and similar permission requests are refused
+- Lidarr and SoulSync API keys are now stored encrypted with your Spotify and Last.fm sign-ins, and removed from the settings file
+- Skins: custom CSS can no longer load anything from the web (which could have tracked you or leaked what's on screen). Images embedded in the skin still work
+- Speakers: a speaker on your network can only point Tracklight at itself, control commands stay on that device, and the music server stops when you stop casting
+- Lidarr requests only follow redirects on the same server, so the API key can't be forwarded elsewhere
+- Spotify sign-in ignores any request that isn't Spotify's reply
+- Test switches are ignored in the installed app, and the app can't be run as plain Node.js or with debugging flags (Electron fuses)
+- Updated music-metadata (fixes crashes from malformed files), electron-updater and the Google Cast library's protobufjs; no known vulnerabilities in the shipped app
+- Every release is now started and checked on Windows, Mac and Linux before it's published
+
 ## 1.4.1
 - Squircle buttons are real squircles now (superellipse corners), instead of stretched rounded corners. Round buttons become true squircles; wider buttons get squircle ends or corners
 - Updated to Electron 45 (from 33, which no longer gets security fixes)

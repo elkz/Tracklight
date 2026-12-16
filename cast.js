@@ -7,7 +7,8 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { net } = require('electron');
+const { net, app } = require('electron');
+const env = k => (app.isPackaged ? undefined : process.env[k]); // test switches: source runs only
 const { Bonjour } = require('bonjour-service');
 const { Client, DefaultMediaReceiver } = require('castv2-client');
 
@@ -28,10 +29,11 @@ function startServer() {
   return new Promise((res, rej) => {
     const s = http.createServer(handle);
     s.on('error', rej);
-    s.listen(Number(process.env.TL_STREAM_PORT || 0), '0.0.0.0', () => { server = s; port = s.address().port; res(); });
+    s.listen(Number(env('TL_STREAM_PORT') || 0), '0.0.0.0', () => { server = s; port = s.address().port; res(); });
   });
 }
 function handle(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   const tok = (req.url.split('/')[2] || '').split('.')[0], f = files.get(tok);
   if (!f) { res.writeHead(404); return res.end(); }
   const h = { 'Content-Type': f.mime, 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*', 'transferMode.dlna.org': 'Streaming', 'contentFeatures.dlna.org': 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000' };
@@ -77,14 +79,14 @@ const changed = () => send('cast-devices', list());
 
 function discover() {
   // Test hook: TL_CAST_TEST="Name@host:port"
-  if (process.env.TL_CAST_TEST) { const [n, hp] = process.env.TL_CAST_TEST.split('@'); const [h, p] = hp.split(':'); devices.set('cast:test', { id: 'cast:test', type: 'cast', name: n, model: 'Google Cast', host: h, port: +p }); }
+  if (env('TL_CAST_TEST')) { const [n, hp] = env('TL_CAST_TEST').split('@'); const [h, p] = hp.split(':'); devices.set('cast:test', { id: 'cast:test', type: 'cast', name: n, model: 'Google Cast', host: h, port: +p }); }
   try {
     if (!bonjour) bonjour = new Bonjour();
     const br = bonjour.find({ type: 'googlecast' }, svc => {
       const ip = (svc.addresses || []).find(a => /^\d+\.\d+\.\d+\.\d+$/.test(a)) || (svc.referer && svc.referer.address);
       if (!ip) return;
       const txt = svc.txt || {}, id = 'cast:' + (txt.id || svc.name);
-      devices.set(id, { id, type: 'cast', name: txt.fn || svc.name, model: txt.md || 'Google Cast', host: ip, port: svc.port || 8009 });
+      devices.set(id, { id, type: 'cast', name: String(txt.fn || svc.name).slice(0, 80), model: String(txt.md || 'Google Cast').slice(0, 80), host: ip, port: svc.port || 8009 });
       changed();
     });
     setTimeout(() => { try { br.stop(); } catch {} }, 9000);
@@ -97,16 +99,19 @@ function discover() {
 function ssdp() {
   const q = Buffer.from(['M-SEARCH * HTTP/1.1', 'HOST: 239.255.255.250:1900', 'MAN: "ssdp:discover"', 'MX: 2', 'ST: urn:schemas-upnp-org:device:MediaRenderer:1', '', ''].join('\r\n'));
   const seen = new Set();
-  const onMsg = msg => {
+  const onMsg = (msg, rinfo) => {
     const loc = (/^location:\s*(.+)$/im.exec(msg.toString()) || [])[1];
     if (!loc || seen.has(loc.trim())) return;
     seen.add(loc.trim());
+    // a speaker may only point at itself: ignore answers that send Tracklight to another machine or a non-web address
+    let u; try { u = new URL(loc.trim()); } catch { return; }
+    if (u.protocol !== 'http:' || (u.hostname !== rinfo.address && !env('TL_SSDP_TARGET'))) return;
     describe(loc.trim()).then(d => { if (d) { devices.set(d.id, d); changed(); } }).catch(() => {});
   };
   // one socket per network adapter, so the search goes out on Wi-Fi/Ethernet even with a VPN adapter present
   const ips = Object.values(os.networkInterfaces()).flat().filter(n => n && n.family === 'IPv4' && !n.internal).map(n => n.address);
-  const targets = process.env.TL_SSDP_TARGET ? [process.env.TL_SSDP_TARGET.split(':')] : [['239.255.255.250', '1900']];
-  for (const ip of (process.env.TL_SSDP_TARGET ? ['0.0.0.0'] : ips)) {
+  const targets = env('TL_SSDP_TARGET') ? [env('TL_SSDP_TARGET').split(':')] : [['239.255.255.250', '1900']];
+  for (const ip of (env('TL_SSDP_TARGET') ? ['0.0.0.0'] : ips)) {
     const sock = dgram.createSocket({ type: 'udp4', reuseAddr: true });
     sock.on('message', onMsg); sock.on('error', () => { try { sock.close(); } catch {} });
     sock.bind(0, ip === '0.0.0.0' ? undefined : ip, () => {
@@ -117,19 +122,21 @@ function ssdp() {
 }
 
 async function describe(loc) {
-  const r = await net.fetch(loc); if (!r.ok) return null;
-  const x = await r.text();
+  const r = await net.fetch(loc, { redirect: 'error' }); if (!r.ok) return null;
+  const x = (await r.text()).slice(0, 512 * 1024);
   const tag = (s, t) => { const m = new RegExp(`<${t}>([\\s\\S]*?)</${t}>`, 'i').exec(s); return m ? m[1].trim().replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&apos;/g, "'").replace(/&quot;/g, '"') : ''; };
   const base = tag(x, 'URLBase') || loc;
   const svcs = [...x.matchAll(/<service>([\s\S]*?)<\/service>/gi)].map(m => ({ type: tag(m[1], 'serviceType'), ctl: tag(m[1], 'controlURL') }));
   const avt = svcs.find(s => /AVTransport/.test(s.type)), rc = svcs.find(s => /RenderingControl/.test(s.type));
   if (!avt) return null;
+  const host = new URL(loc).host, ctl = u => { const v = new URL(u, base); return v.host === host && v.protocol === 'http:' ? v.href : null; };
+  if (!ctl(avt.ctl) || (rc && !ctl(rc.ctl))) return null; // control addresses must be on the speaker itself
   const sonos = /sonos/i.test(tag(x, 'manufacturer'));
   const udn = tag(x, 'UDN') || loc;
   return {
-    id: 'dlna:' + udn, type: 'dlna', name: tag(x, 'roomName') || tag(x, 'friendlyName') || new URL(loc).hostname,
-    model: sonos ? 'Sonos' : (tag(x, 'modelName') || 'DLNA speaker'), host: new URL(loc).hostname, sonos,
-    avt: { type: avt.type, url: new URL(avt.ctl, base).href }, rc: rc ? { type: rc.type, url: new URL(rc.ctl, base).href } : null
+    id: 'dlna:' + udn.slice(0, 200), type: 'dlna', name: (tag(x, 'roomName') || tag(x, 'friendlyName') || new URL(loc).hostname).slice(0, 80),
+    model: sonos ? 'Sonos' : (tag(x, 'modelName') || 'DLNA speaker').slice(0, 80), host: new URL(loc).hostname, sonos,
+    avt: { type: avt.type.slice(0, 200), url: ctl(avt.ctl) }, rc: rc ? { type: rc.type.slice(0, 200), url: ctl(rc.ctl) } : null
   };
 }
 
@@ -180,8 +187,9 @@ async function volume(v) {
   if (S.dev.type === 'cast') await new Promise(r => S.client.setVolume({ level: v }, () => r()));
   else if (S.dev.rc) await soap(S.dev.rc, 'SetVolume', { InstanceID: 0, Channel: 'Master', DesiredVolume: Math.round(v * 100) });
 }
+function stopServer() { files.clear(); if (server) { try { server.close(); } catch {} server = null; port = 0; } }
 async function stop() {
-  const s = S; S = null; if (!s) return;
+  const s = S; S = null; stopServer(); if (!s) return;
   clearInterval(s.timer);
   try {
     if (s.dev.type === 'cast') { await new Promise(r => { try { s.player ? s.client.stop(s.player, () => r()) : r(); } catch { r(); } setTimeout(r, 2500); }); try { s.client.close(); } catch {} }
