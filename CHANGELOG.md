@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.3
+- The Lidarr and SoulSync menu items are now one Downloads item. With both turned on, hover over it to choose which one to use
+- Deck skin: the favourite heart sits beside the song title
+
 ## 1.3.2
 - The download bar has an × to hide it until a new download starts, and Settings → Download services can turn it off completely
 - Fixed SoulSync downloads showing as "408 × [object Object]": names are read properly, falling back to the file's folder names
