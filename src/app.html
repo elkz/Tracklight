@@ -519,12 +519,12 @@ function tagStr(v){if(v==null)return'';if(typeof v==='object')return v.data!=nul
 async function collect(){const entries=[],imgs=new Map();
  if(L.mode==='native'){for(const r of L.roots){let list=[];r.offline=false;r._size=0;try{list=await NATIVE.walk(r.path)}catch(e){r.offline=true;toast(`Can't reach ${r.path} right now. Its songs stay in your library until it's back.`,true);continue}
    for(const f of list){const p=r.name+'/'+f.rel;const n=f.rel.split('/').pop();
-    if(AUDIO.test(n)){entries.push({path:p,abs:f.abs,url:f.url,size:f.size,mtime:f.mtime});r._size+=f.size||0}else if(DIRIMG.test(n)&&!imgs.has(dirOf(p+'/x')))imgs.set(dirOf(p+'/x'),async()=>new Blob([await NATIVE.readFile(f.abs)]))}}}
+    if(AUDIO.test(n)){entries.push({path:p,abs:f.abs,url:f.url,size:f.size,mtime:f.mtime});r._size+=f.size||0}else if(DIRIMG.test(n)&&!imgs.has(dirOf(p)))imgs.set(dirOf(p),async()=>new Blob([await NATIVE.readFile(f.abs)]))}}}
  else if(L.mode==='fsa'){for(const r of L.roots){async function walk(dir,pre){for await(const [name,h] of dir.entries()){const p=pre+'/'+name;
-    if(h.kind==='directory')await walk(h,p);else if(AUDIO.test(name))entries.push({path:p,get:()=>h.getFile()});else if(DIRIMG.test(name)&&!imgs.has(dirOf(p+'/x')))imgs.set(dirOf(p+'/x'),()=>h.getFile())}}
+    if(h.kind==='directory')await walk(h,p);else if(AUDIO.test(name))entries.push({path:p,get:()=>h.getFile()});else if(DIRIMG.test(name)&&!imgs.has(dirOf(p)))imgs.set(dirOf(p),()=>h.getFile())}}
    try{await walk(r.handle,r.name)}catch(e){console.warn(e)}}}
  else if(L.mode==='files'){for(const f of L.files){const p=f.webkitRelativePath||f.name;const n=p.split('/').pop();
-   if(AUDIO.test(n))entries.push({path:p,get:()=>Promise.resolve(f)});else if(DIRIMG.test(n)&&!imgs.has(dirOf(p+'/x')))imgs.set(dirOf(p+'/x'),()=>Promise.resolve(f))}}
+   if(AUDIO.test(n))entries.push({path:p,get:()=>Promise.resolve(f)});else if(DIRIMG.test(n)&&!imgs.has(dirOf(p)))imgs.set(dirOf(p),()=>Promise.resolve(f))}}
  return{entries,imgs}}
 
 let scanning=false;
