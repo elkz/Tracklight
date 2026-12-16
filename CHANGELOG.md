@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+- Squircle buttons are real squircles now (superellipse corners), instead of stretched rounded corners. Round buttons become true squircles; wider buttons get squircle ends or corners
+- Updated to Electron 45 (from 33, which no longer gets security fixes)
+- Collection → Playlists has an Import playlist card, so every skin can import from Spotify or a CSV file
+
 ## 1.4.0
 - Settings is split into sections (Appearance, Library, Downloads, Accounts, You and Recap, About and updates) with a menu down the side, and a "Find a setting" search
 - Button shape per skin: keep the skin's own, or switch to squircles (rounded squares)
