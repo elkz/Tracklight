@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.5
+- Artist photos in download results: SoulSync doesn't send artist pictures, so Tracklight now looks them up (on Deezer, by exact name) for search results, the Downloads artist list and artist pages
+
 ## 1.3.4
 - Fixed cover.jpg and folder.jpg files in album folders not being used as album covers
 
