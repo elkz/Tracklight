@@ -187,6 +187,22 @@ ipcMain.handle('artist-art', async (_e, name) => {
   } catch {}
   return null;
 });
+// Artist photo address for download-service results that come without one (SoulSync sends none)
+const picCache = new Map();
+ipcMain.handle('artist-pic', async (_e, name) => {
+  const k = norm(String(name || ''));
+  if (!k) return '';
+  if (picCache.has(k)) return picCache.get(k);
+  let url = '';
+  try {
+    const j = await getJson(`${ART.dz}/search/artist?q=${encodeURIComponent(name)}`);
+    const hit = ((j && j.data) || []).find(d => norm(d.name) === k);
+    const u = hit && (hit.picture_xl || hit.picture_big);
+    if (u && !/\/artist\/\//.test(u) && /^https?:\/\//.test(u)) url = u;
+  } catch { return ''; } // don't cache a failed lookup
+  picCache.set(k, url);
+  return url;
+});
 ipcMain.handle('pick-image', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Choose an image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }] });
   return r.canceled ? null : new Uint8Array(await fsp.readFile(r.filePaths[0]));

@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('tracklight', {
   http: (url, opt) => ipcRenderer.invoke('http', url, opt || {}),
   albumArt: (artist, album) => ipcRenderer.invoke('album-art', artist, album),
   artistArt: name => ipcRenderer.invoke('artist-art', name),
+  artistPic: name => ipcRenderer.invoke('artist-pic', name),
   pickImage: () => ipcRenderer.invoke('pick-image'),
   version: () => ipcRenderer.invoke('app-version'),
   platform: process.platform,
