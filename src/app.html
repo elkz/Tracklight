@@ -409,6 +409,11 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 @media (max-height:300px) and (max-width:419px),(max-height:170px){
  #app #np .th{display:none!important}
 }
+/* Squircle buttons: real superellipse corners (corner-shape), not just rounded ones.
+   Square buttons become true squircles; wide ones get squircle ends. */
+body.sq :is(button,.btn,.chip,input,select,textarea,.setq,#sbox,.panel,#menu,#modal .dlg,#toast,.dlm,.setl,.skin,.banner,.wrapcard){corner-shape:squircle}
+body.sq .btn,body.sq .chip{border-radius:999px}
+body.sq[data-layout=deck] #ctl .r1 button,body.sq[data-layout=deck] #ctl .r1 #pp{border-radius:16px!important}
 .sethead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1060px}
 .setq{display:flex;align-items:center;gap:8px;background:var(--raise);padding:0 12px;height:40px;min-width:260px;border-radius:var(--rb);color:var(--mut)}.setq .ic{width:18px;height:18px}.setq input{background:none;border:0;outline:0;height:100%;flex:1;font-size:14px}
 .setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:16px 24px 40px;max-width:1060px;align-items:start}
@@ -737,7 +742,7 @@ function applySkin(sk){sk=sk||skinById(S.skin||'tracklight');const c={...SKINS.c
  const light=sk.light??(parseInt(c.bg.slice(1,3),16)>128);set('--hm1',light?'22%':'100%');set('--hm2',light?'10%':'45%');r.colorScheme=light?'light':'dark';
  let [rb,rr,rc,rp]=RADII[sk.corners]||RADII.round;
  // button shape is remembered per skin: 'squircle' turns circles and corners into rounded squares
- const pf=skinPrefs(sk.id||S.skin||'tracklight'),sq=pf.shape==='squircle';if(sq){rb='12px';rr='32%'}document.body.classList.toggle('sq',sq);
+ const pf=skinPrefs(sk.id||S.skin||'tracklight'),sq=pf.shape==='squircle';if(sq){rb='14px';rr='999px'}document.body.classList.toggle('sq',sq);
  if(pf.font)set('--font',fontCss(pf.font));if(pf.head)set('--head',fontCss(pf.head));
  set('--rb',rb);set('--rr',rr);set('--rc',rc);set('--rp',rp);
  document.body.dataset.layout=LAYOUTS[sk.layout]?sk.layout:'tracklight';
@@ -1223,7 +1228,7 @@ V.library=()=>{const tab=lsGet('tl.libtab','albums');const tabs=['albums','artis
   else body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:var(--raise);border:1px solid var(--line2);padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div class="grid" style="margin-top:12px">${al.slice(0,600).map(a=>albumCard(a)).join('')}</div></div>`}
  else if(tab==='artists')body=`<div class="pad"><div class="grid" style="margin-top:12px">${[...L.artists.values()].filter(a=>a.albums.length).sort((a,b)=>a.name.localeCompare(b.name)).map(artistCard).join('')}</div></div>`;
  else if(tab==='songs'){const all=L.list.slice().sort((a,b)=>a.artist.localeCompare(b.artist)||a.album_.title.localeCompare(b.album_.title)||(a.disc-b.disc)||(a.track-b.track));body=`<div style="margin-top:12px">${trackList(all,{name:'all',limit:300})}</div>`}
- else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Favourites</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(plCount(p))}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div></div></div>`;
+ else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Favourites</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(plCount(p))}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div>${NATIVE&&NATIVE.integ?`<div class="card" data-act="import"><div class="cv">${I('dl')}</div><div class="cn">Import playlist</div><div class="cs">From Spotify or a CSV file</div></div>`:''}</div></div>`;
  setView(`${banner()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Your collection</h1><p class="note" style="margin:4px 0 0">${L.list.length.toLocaleString()} songs • ${L.albums.size.toLocaleString()} albums • ${[...L.artists.values()].filter(a=>a.albums.length).length.toLocaleString()} artists</p></div><div class="tabs">${tabs.map(t=>`<button class="chip ${t===tab?'on':''}" data-act="libtab" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>${body}`,'#333');
  const sel=$('#albsort');if(sel){sel.value=lsGet('tl.albsort','recent');sel.onchange=()=>{lsSet('tl.albsort',sel.value);V.library()}}};
 ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);V.library()};ACT.newpl=()=>newPlaylist();
