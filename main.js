@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, net, shell, Menu, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, net, shell, Menu, session, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = require('fs/promises');
@@ -35,7 +35,7 @@ function createWindow() {
     ...(IS_MAC
       ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 11 } }
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#000000', symbolColor: '#b3b3b3', height: 36 } }),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, spellcheck: false, backgroundThrottling: false }
   });
   if (st.maximized) win.maximize();
   win.once('ready-to-show', () => win.show());
@@ -45,12 +45,68 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (url.split('#')[0] !== APP_URL) { e.preventDefault(); openWeb(url); } });
   win.webContents.on('will-redirect', (e, url) => { if (url.split('#')[0] !== APP_URL) e.preventDefault(); });
   win.webContents.on('will-attach-webview', e => e.preventDefault());
-  win.on('close', () => {
+  win.on('close', e => {
     try { fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), maximized: win.isMaximized() }), { mode: 0o600 }); } catch {}
+    // "Keep playing in the tray": closing hides the window instead of quitting
+    if (TRAY.close && !quitting) { e.preventDefault(); win.hide(); trayHint(); }
   });
+  win.on('minimize', () => { if (TRAY.min) { win.hide(); trayHint(); } });
+  win.on('show', () => setThumbar());
 }
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+/* ---------- Tray and taskbar controls ----------
+   The tray icon has the song and player controls; on Windows the taskbar preview gets Previous, Play/Pause and Next. */
+let tray = null, quitting = false, hinted = false;
+const TRAY = { min: false, close: false }, NP = { title: '', artist: '', playing: false, has: false };
+const asset = n => nativeImage.createFromPath(path.join(__dirname, 'build', n));
+const media = cmd => { if (win && !win.isDestroyed()) win.webContents.send('media-cmd', cmd); };
+const showWin = () => { if (!win || win.isDestroyed()) return createWindow(); if (win.isMinimized()) win.restore(); win.show(); win.focus(); };
+function trayMenu() {
+  return Menu.buildFromTemplate([
+    { label: NP.has ? `${NP.title}`.slice(0, 60) : 'Nothing playing', enabled: false },
+    ...(NP.has && NP.artist ? [{ label: NP.artist.slice(0, 60), enabled: false }] : []),
+    { type: 'separator' },
+    { label: NP.playing ? 'Pause' : 'Play', click: () => media('toggle') },
+    { label: 'Next', click: () => media('next'), enabled: NP.has },
+    { label: 'Previous', click: () => media('prev'), enabled: NP.has },
+    { type: 'separator' },
+    { label: 'Show Tracklight', click: showWin },
+    { label: 'Quit Tracklight', click: () => { quitting = true; app.quit(); } }
+  ]);
+}
+function updateTray() {
+  const want = TRAY.min || TRAY.close;
+  if (want && !tray) {
+    const img = asset('icon.png').resize({ width: IS_MAC ? 18 : 16, height: IS_MAC ? 18 : 16 });
+    tray = new Tray(img);
+    tray.on('click', () => { if (win && win.isVisible() && !win.isMinimized() && win.isFocused()) win.hide(); else showWin(); });
+  } else if (!want && tray) { tray.destroy(); tray = null; return; }
+  if (!tray) return;
+  tray.setToolTip(NP.has ? `${NP.title} — ${NP.artist}`.slice(0, 120) : 'Tracklight');
+  tray.setContextMenu(trayMenu());
+}
+function trayHint() {
+  if (hinted || !tray || process.platform !== 'win32') return; hinted = true;
+  try { tray.displayBalloon({ iconType: 'info', title: 'Tracklight is still playing', content: 'Click the Tracklight icon in the tray to bring it back.' }); } catch {}
+}
+function setThumbar() {
+  if (process.platform !== 'win32' || !win || win.isDestroyed()) return;
+  try {
+    win.setThumbarButtons([
+      { tooltip: 'Previous', icon: asset('tb-prev.png'), click: () => media('prev'), flags: NP.has ? [] : ['disabled'] },
+      { tooltip: NP.playing ? 'Pause' : 'Play', icon: asset(NP.playing ? 'tb-pause.png' : 'tb-play.png'), click: () => media('toggle') },
+      { tooltip: 'Next', icon: asset('tb-next.png'), click: () => media('next'), flags: NP.has ? [] : ['disabled'] }
+    ]);
+  } catch {}
+}
+ipcMain.on('np-state', (_e, d) => {
+  d = d || {};
+  Object.assign(NP, { title: String(d.title || '').slice(0, 200), artist: String(d.artist || '').slice(0, 200), playing: !!d.playing, has: !!d.title });
+  updateTray(); setThumbar();
+});
+ipcMain.on('tray-config', (_e, d) => { TRAY.min = !!(d && d.min); TRAY.close = !!(d && d.close); updateTray(); });
+
+app.on('second-instance', () => showWin());
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   // Refuse camera, microphone, location, notifications and the like: Tracklight only needs to copy skin codes
@@ -77,7 +133,7 @@ function selfTest() {
 }
 app.on('web-contents-created', (_e, wc) => { wc.on('will-attach-webview', e => e.preventDefault()); });
 cast.init((ch, data) => { if (win && !win.isDestroyed()) win.webContents.send(ch, data); });
-app.on('before-quit', () => { cast.stop().catch(() => {}); integ.dcStop().catch(() => {}); });
+app.on('before-quit', () => { quitting = true; cast.stop().catch(() => {}); integ.dcStop().catch(() => {}); });
 
 /* Speakers on the network */
 ipcMain.handle('cast-discover', () => cast.discover());
@@ -95,7 +151,7 @@ ipcMain.handle('cast-seek', (_e, t) => cast.seek(t));
 ipcMain.handle('cast-volume', (_e, v) => cast.volume(v));
 ipcMain.handle('cast-stop', () => cast.stop());
 app.on('window-all-closed', () => app.quit());
-app.on('activate', () => { if (!win || win.isDestroyed()) createWindow(); else win.show(); });
+app.on('activate', () => showWin());
 
 /* ---------- Music folders ----------
    File access is limited to folders you chose (picker or typed path), and only to music and cover files in them. */

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+- Smoother pause and play: the sound fades out and back in over a split second, instead of cutting and stuttering as the audio device wakes up
+- Tracklight remembers what you were listening to: the song, the queue and where you were, ready to carry on when you open it again
+- Tray icon with what's playing and Play/Pause, Next, Previous, Show and Quit. Minimising sends Tracklight to the tray (on by default), and you can choose to keep playing in the tray when you close the window (Settings → Appearance → Window and tray)
+- Windows: Previous, Play/Pause and Next buttons in the taskbar preview when you hover over Tracklight's icon
+- Playback keeps running at full speed in the background, so song changes and scrobbles happen on time while Tracklight is hidden
+
 ## 1.5.1
 - Collection in the top menu has a hover menu: Albums, Artists, Songs, Playlists and Favourites, each with how many you have and the one you're on marked
 - Collection tabs have their own links (#library-artists and so on), so Back and Forward return to the right tab
