@@ -170,6 +170,7 @@ input[type=range]::-moz-range-thumb{width:12px;height:12px;background:var(--ink)
  </div>
  <div id="rt">
   <button id="cbtn" title="Connect to a device" aria-label="Connect to a device" hidden><svg viewBox="0 0 24 24" class="ic"><rect x="6" y="2" width="12" height="20" class="s"/><circle cx="12" cy="14" r="3.5" class="s"/><path d="M11 6h2v2h-2z" fill="currentColor"/></svg></button>
+  <button id="lybtn" title="Lyrics" aria-label="Lyrics"><svg viewBox="0 0 24 24" class="ic"><path d="M4 6h10M4 11h10M4 16h6M18 4v11.5" class="s"/><circle cx="16" cy="16" r="2.5" class="s"/></svg></button>
   <button id="qbtn" title="Queue" aria-label="Queue"><svg viewBox="0 0 24 24" class="ic"><path d="M3 5h14M3 10h14M3 15h8M15 14v7l6-3.5z" class="s"/></svg></button>
   <button id="mute" aria-label="Mute"></button>
   <input type="range" id="vol" min="0" max="100" value="80" aria-label="Volume">
@@ -416,6 +417,14 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 body.sq :is(button,.btn,.chip,input,select,textarea,.setq,#sbox,.panel,#menu,#modal .dlg,#toast,.dlm,.setl,.skin,.banner,.wrapcard){corner-shape:squircle}
 body.sq .btn,body.sq .chip{border-radius:999px}
 body.sq[data-layout=deck] #ctl .r1 button,body.sq[data-layout=deck] #ctl .r1 #pp{border-radius:16px!important}
+.qtabs{display:flex;align-items:center;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--line);position:sticky;top:-16px;background:var(--panel);z-index:2;padding-top:4px}
+.qtabs [role=tab]{padding:10px 12px;font-weight:700;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}.qtabs [role=tab].on{color:var(--ink);border-bottom-color:var(--acc)}.qtabs [role=tab]:hover{color:var(--ink)}.qtabs .ib{margin-left:auto}
+.lyhead{margin:0 0 14px}.lyhead .t{font-weight:800}.lyhead .a{color:var(--mut);font-size:13px}
+.lyr p{margin:0;padding:7px 6px;font-size:19px;line-height:1.35;font-weight:800;color:var(--dim);cursor:pointer;transition:color .25s}
+.lyr p.past{color:var(--mut)}.lyr p.now{color:var(--ink)}.lyr p:hover{color:var(--ink)}
+.lyr.plain p{cursor:default;font-size:16px;font-weight:600;color:var(--ink);padding:2px 0}
+.lysrc{margin-top:18px}
+#lybtn.on{color:var(--acc)}
 .sethead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1060px}
 .setq{display:flex;align-items:center;gap:8px;background:var(--raise);padding:0 12px;height:40px;min-width:260px;border-radius:var(--rb);color:var(--mut)}.setq .ic{width:18px;height:18px}.setq input{background:none;border:0;outline:0;height:100%;flex:1;font-size:14px}
 .setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:16px 24px 40px;max-width:1060px;align-items:start}
@@ -693,7 +702,11 @@ $('#pp').onclick=toggle;$('#next').onclick=()=>next();$('#prev').onclick=prev;
 $('#shuf').onclick=()=>{P.shuffle=!P.shuffle;lsSet('tl.shuf',P.shuffle);const c=cur();
  if(c){if(P.shuffle){P.q=[c,...shuffleArr(P.q.filter((_,i)=>i!==P.i))];P.i=0}else{const i=P.base.indexOf(c);if(i>=0){P.q=P.base.slice();P.i=i}}}updateModes();renderQueue()};
 $('#rep').onclick=()=>{P.repeat=(P.repeat+1)%3;lsSet('tl.rep',P.repeat);updateModes()};
-$('#qbtn').onclick=()=>{document.body.classList.toggle('showq');$('#qbtn').classList.toggle('on',document.body.classList.contains('showq'));renderQueue()};
+// The side panel has two tabs: Queue and Lyrics
+let QTAB=lsGet('tl.qtab','queue');
+function sidePanel(tab){const open=document.body.classList.contains('showq');if(open&&QTAB===tab){document.body.classList.remove('showq')}else{QTAB=tab;lsSet('tl.qtab',tab);document.body.classList.add('showq')}
+ const on=document.body.classList.contains('showq');$('#qbtn').classList.toggle('on',on&&QTAB==='queue');$('#lybtn').classList.toggle('on',on&&QTAB==='lyrics');renderQueue()}
+$('#qbtn').onclick=()=>sidePanel('queue');$('#lybtn').onclick=()=>sidePanel('lyrics');
 function updateModes(){$('#shuf').classList.toggle('on',P.shuffle);$('#rep').classList.toggle('on',P.repeat>0);$('#rep').classList.toggle('one',P.repeat===2);$('#rep').title=['Repeat','Repeat all','Repeat one'][P.repeat]}
 function updatePP(){presence();npSend();const p=isPlaying();$('#pp').innerHTML=I(p?'pause':'play');$('#pp').title=p?'Pause':'Play';$$('.bigplay[data-ctx]').forEach(b=>{b.innerHTML=I(p&&P.ctxName===b.dataset.ctx?'pause':'play')})}
 const coverEl=(src,icon='note')=>src?`<img src="${esc(src)}" alt="" loading="lazy">`:I(icon);
@@ -704,11 +717,35 @@ $('#np').onclick=e=>{const b=e.target.closest('[data-like]');if(b)toggleLike(L.l
 let npSig='';function npSend(){if(!NATIVE||!NATIVE.npState)return;const t=cur(),d={title:t?t.title:'',artist:t?t.artist:'',playing:!!t&&isPlaying()},g=JSON.stringify(d);if(g!==npSig){npSig=g;NATIVE.npState(d)}}
 if(NATIVE&&NATIVE.onMediaCmd)NATIVE.onMediaCmd(c=>{if(c==='toggle')toggle();else if(c==='next')next();else if(c==='prev')prev()});
 function markPlaying(){const t=cur();$$('.tr').forEach(r=>r.classList.toggle('on',!!t&&+r.dataset.k===t.i));$$('.li').forEach(r=>r.classList.toggle('playing',!!t&&isPlaying()&&(r.dataset.id===t.album_.id||r.dataset.ctx===P.ctxName)));updatePP()}
-function renderQueue(){if(!document.body.classList.contains('showq'))return;const t=cur();const up=P.q.slice(P.i+1,P.i+61);
- $('#qp').innerHTML=`<h3>Queue <button class="ib" id="qclose" aria-label="Close queue">${I('x')}</button></h3>`+(t?`<div class="np">${t.album_.cover?`<img src="${esc(t.album_.cover)}" alt="">`:''}<div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>
+const qTabs=()=>`<div class="qtabs" role="tablist"><button role="tab" data-qtab="queue" aria-selected="${QTAB==='queue'}" class="${QTAB==='queue'?'on':''}">Queue</button><button role="tab" data-qtab="lyrics" aria-selected="${QTAB==='lyrics'}" class="${QTAB==='lyrics'?'on':''}">Lyrics</button><button class="ib" id="qclose" aria-label="Close panel">${I('x')}</button></div>`;
+function renderQueue(){if(!document.body.classList.contains('showq'))return;if(QTAB==='lyrics')return renderLyrics();const t=cur();const up=P.q.slice(P.i+1,P.i+61);
+ $('#qp').innerHTML=qTabs()+(t?`<div class="np">${t.album_.cover?`<img src="${esc(t.album_.cover)}" alt="">`:''}<div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>
  <div class="lbl">Next up</div>${up.length?up.map((x,j)=>`<div class="li" data-qi="${P.i+1+j}"><div class="th">${coverEl(x.album_.cover)}</div><div class="tx" style="flex:1;min-width:0"><div class="n">${esc(x.title)}</div><div class="m">${esc(x.artist)}</div></div><button class="ib" data-qrm="${P.i+1+j}" aria-label="Remove from queue">${I('x')}</button></div>`).join(''):'<p class="note">Nothing queued.</p>'}`:'<p class="note">Play something to start a queue.</p>');
- $('#qclose').onclick=()=>$('#qbtn').click()}
-$('#qp').onclick=e=>{const rm=e.target.closest('[data-qrm]');if(rm){P.q.splice(+rm.dataset.qrm,1);renderQueue();return}const r=e.target.closest('[data-qi]');if(r){P.i=+r.dataset.qi;load(true)}};
+ $('#qclose').onclick=()=>sidePanel(QTAB)}
+$('#qp').addEventListener('click',e=>{const tb=e.target.closest('[data-qtab]');if(tb&&tb.dataset.qtab!==QTAB)sidePanel(tb.dataset.qtab)});
+/* Lyrics: synced ones highlight the current line and follow along; click a line to jump there */
+let LY={key:null,lines:[],plain:'',state:'',source:''},lyUser=0;
+function parseLrc(t){const out=[];for(const raw of String(t||'').split(/\r?\n/)){const tags=[...raw.matchAll(/\[(\d{1,3}):(\d{2}(?:[.:]\d{1,3})?)\]/g)];if(!tags.length)continue;const text=raw.replace(/\[[^\]]*\]/g,'').trim();
+ for(const m of tags)out.push({t:+m[1]*60+parseFloat(m[2].replace(':','.')),text})}return out.sort((a,b)=>a.t-b.t)}
+async function loadLyrics(t){if(!t||LY.key===t.key)return;LY={key:t.key,lines:[],plain:'',state:'loading',source:''};drawLyrics();
+ if(!NATIVE||!NATIVE.lyrics){LY.state='none';return drawLyrics()}
+ let r;try{r=await NATIVE.lyrics({abs:t.abs||'',title:t.title,artist:t.artist,album:t.album,duration:t.duration})}catch{r={none:true}}
+ if(LY.key!==t.key)return;LY.source=r.source||'';if(r.instrumental&&!r.synced&&!r.plain)LY.state='instrumental';else if(r.synced){LY.lines=parseLrc(r.synced);LY.state=LY.lines.length?'synced':'none';if(!LY.lines.length&&r.plain){LY.plain=r.plain;LY.state='plain'}}
+ else if(r.plain){LY.plain=r.plain.replace(/\[[^\]]*\]/g,'');LY.state='plain'}else LY.state=r.offline?'offline':'none';drawLyrics()}
+function renderLyrics(){const t=cur();if(!t){$('#qp').innerHTML=qTabs()+'<p class="note">Play something to see its lyrics.</p>';return}if(LY.key!==t.key)loadLyrics(t);else drawLyrics()}
+function drawLyrics(){if(!document.body.classList.contains('showq')||QTAB!=='lyrics')return;const t=cur();if(!t)return;
+ const head=`<div class="lyhead"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div></div>`;
+ const body=LY.state==='loading'?'<p class="note">Looking for lyrics…</p>':LY.state==='synced'?`<div class="lyr">${LY.lines.map((l,i)=>`<p data-ly="${i}" data-lt="${l.t}">${esc(l.text)||'♪'}</p>`).join('')}</div>`
+  :LY.state==='plain'?`<div class="lyr plain">${LY.plain.split(/\r?\n/).map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join('')}</div>`
+  :LY.state==='instrumental'?'<p class="note">This one is instrumental.</p>':LY.state==='offline'?'<p class="note">Couldn\'t reach LRCLIB. Check your connection.</p>':'<p class="note">No lyrics found for this song. Tracklight checks the song\'s tags, a .lrc file with the same name beside it, and LRCLIB.</p>';
+ $('#qp').innerHTML=qTabs()+head+body+(LY.source&&/synced|plain/.test(LY.state)?`<p class="note lysrc">Lyrics from ${esc(LY.source)}${LY.state==='plain'?' (not synced)':''}</p>`:'');
+ $('#qclose').onclick=()=>sidePanel(QTAB);const box=$('.lyr');if(box){box.onwheel=box.ontouchmove=()=>{lyUser=Date.now()}}lyTick(true)}
+let lyLast=-2;function lyTick(force){if(LY.state!=='synced'||QTAB!=='lyrics'||!document.body.classList.contains('showq'))return;const tm=curTime()+.15;let i=-1;
+ for(let k=0;k<LY.lines.length;k++){if(LY.lines[k].t<=tm)i=k;else break}if(i===lyLast&&!force)return;lyLast=i;
+ $$('.lyr p').forEach(p=>{const k=+p.dataset.ly;p.classList.toggle('now',k===i);p.classList.toggle('past',k<i)});
+ const el=$(`.lyr p[data-ly="${i}"]`);if(el&&Date.now()-lyUser>4000)el.scrollIntoView({block:'center',behavior:force?'auto':'smooth'})}
+setInterval(()=>lyTick(),200);
+$('#qp').onclick=e=>{const ly=e.target.closest('[data-lt]');if(ly){seekTo(+ly.dataset.lt);lyUser=0;lyLast=-2;if(!isPlaying())doPlay();return}const rm=e.target.closest('[data-qrm]');if(rm){P.q.splice(+rm.dataset.qrm,1);renderQueue();return}const r=e.target.closest('[data-qi]');if(r){P.i=+r.dataset.qi;load(true)}};
 if('mediaSession'in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>doPlay());ms.setActionHandler('pause',()=>doPause());ms.setActionHandler('nexttrack',()=>next());ms.setActionHandler('previoustrack',prev);try{ms.setActionHandler('seekto',d=>seekTo(d.seekTime))}catch{}}
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;
  if(e.code==='Space'){e.preventDefault();toggle()}else if(e.key==='ArrowRight'&&e.shiftKey)next();else if(e.key==='ArrowLeft'&&e.shiftKey)prev();
@@ -1098,9 +1135,9 @@ addEventListener('beforeunload',logListen);
 /* ---------- Discord and Last.fm ---------- */
 const LT={t:null,key:null,started:0,listened:0,done:false,last:0};
 const meta=t=>({title:t.title,artist:t.artist,album:t.album_.title,duration:t.duration||curDur()});
-function trackStarted(t){if(!t)return;logListen();Object.assign(LT,{t,key:t.key,started:Math.floor(Date.now()/1000),listened:0,done:false});if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfNow(meta(t)).catch(()=>{})}
+function trackStarted(t){if(!t)return;logListen();Object.assign(LT,{t,key:t.key,started:Math.floor(Date.now()/1000),listened:0,done:false});if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfNow(meta(t)).catch(()=>{});if(NATIVE&&NATIVE.integ&&S.lbOn)NATIVE.integ.lbNow(meta(t)).catch(()=>{})}
 setInterval(()=>{const now=Date.now(),dt=LT.last?(now-LT.last)/1000:0;LT.last=now;const t=cur();if(!t||t.key!==LT.key||!isPlaying())return;LT.listened+=Math.min(dt,5);
- const d=t.duration||curDur();if(!LT.done&&d>30&&LT.listened>=Math.min(d/2,240)){LT.done=true;if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfScrobble({...meta(t),timestamp:LT.started}).catch(()=>{})}},1000);
+ const d=t.duration||curDur();if(!LT.done&&d>30&&LT.listened>=Math.min(d/2,240)){LT.done=true;if(NATIVE&&NATIVE.integ&&S.lfOn)NATIVE.integ.lfScrobble({...meta(t),timestamp:LT.started}).catch(()=>{});if(NATIVE&&NATIVE.integ&&S.lbOn)NATIVE.integ.lbScrobble({...meta(t),timestamp:LT.started}).catch(()=>{})}},1000);
 let presSig='';
 const DISCORD_APP='1582223173464621151';const dcOn=()=>S.dcOn!==false;
 function presence(){if(!NATIVE||!NATIVE.integ)return;const t=cur(),on=dcOn();const playing=!!t&&isPlaying();
@@ -1118,7 +1155,11 @@ function accountPanels(){return`<div class="panel"><h3>Spotify</h3><div id="spst
  <div class="panel"><h3>Last.fm</h3><div id="lfst" class="note" style="margin:0 0 12px">Checking…</div>
   <form id="lff"><div id="lfkeys"><div class="field"><label for="lfk">API key</label><input id="lfk" autocomplete="off"></div><div class="field"><label for="lfs">Shared secret</label><input id="lfs" type="password" autocomplete="off"></div></div>
   <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="lfgo">Connect Last.fm</button><button type="button" class="btn" id="lfdone" hidden>Finish</button><button type="button" class="btn" id="lfout" hidden>Disconnect</button></div></form>
-  <details style="margin-top:14px" class="note" id="lfhelp"><summary style="cursor:pointer">How to get an API key</summary><p>Create an API account at last.fm/api/account/create (any application name, callback URL can be left empty), then copy the API key and shared secret here. Songs scrobble after you have heard half of them or four minutes, whichever comes first.</p></details></div>`}
+  <details style="margin-top:14px" class="note" id="lfhelp"><summary style="cursor:pointer">How to get an API key</summary><p>Create an API account at last.fm/api/account/create (any application name, callback URL can be left empty), then copy the API key and shared secret here. Songs scrobble after you have heard half of them or four minutes, whichever comes first.</p></details></div>
+ <div class="panel"><h3>ListenBrainz</h3><div id="lbst" class="note" style="margin:0 0 12px">Checking…</div>
+  <form id="lbf"><div class="field" id="lbtok"><label for="lbk">User token</label><input id="lbk" type="password" autocomplete="off" placeholder="From listenbrainz.org/settings"></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn pri" id="lbgo">Connect ListenBrainz</button><button type="button" class="btn" id="lbout" hidden>Disconnect</button></div></form>
+  <p class="note" style="margin:12px 0 0" id="lbhelp">ListenBrainz is a free, open alternative to Last.fm. Sign in at listenbrainz.org, open Settings, and copy your user token here. You can use it together with Last.fm.</p></div>`}
 async function wireAccounts(){if(!$('#spf'))return;
  const spRender=st=>{$('#spst').textContent=st.signedIn?`Signed in${st.user?' as '+st.user:''}.`:'Not signed in.';$('#spout').hidden=!st.signedIn;$('#spgo').textContent=st.signedIn?'Sign in again':'Sign in with Spotify'};
  spRender(await NATIVE.integ.spStatus());
@@ -1129,7 +1170,11 @@ async function wireAccounts(){if(!$('#spf'))return;
  lfRender(await NATIVE.integ.lfStatus());
  $('#lff').onsubmit=async e=>{e.preventDefault();try{token=(await NATIVE.integ.lfStart($('#lfk').value,$('#lfs').value)).token;$('#lfst').textContent='Approve Tracklight on the Last.fm page that opened in your browser, then press Finish.';$('#lfdone').hidden=false}catch(err){$('#lfst').textContent=ipcMsg(err)}};
  $('#lfdone').onclick=async()=>{try{lfRender(await NATIVE.integ.lfFinish(token));toast('Last.fm connected')}catch(err){$('#lfst').textContent=ipcMsg(err)}};
- $('#lfout').onclick=async()=>lfRender(await NATIVE.integ.lfLogout())}
+ $('#lfout').onclick=async()=>lfRender(await NATIVE.integ.lfLogout());
+ const lbRender=st=>{$('#lbst').textContent=st.connected?`Sending listens as ${st.user}${st.queued?` • ${st.queued} waiting to send`:''}.`:'Not connected.';$('#lbtok').hidden=st.connected;$('#lbgo').hidden=st.connected;$('#lbout').hidden=!st.connected;$('#lbhelp').hidden=st.connected;S.lbOn=!!st.connected;saveS()};
+ lbRender(await NATIVE.integ.lbStatus());
+ $('#lbf').onsubmit=async e=>{e.preventDefault();$('#lbst').textContent='Checking your token…';try{lbRender(await NATIVE.integ.lbLogin($('#lbk').value));$('#lbk').value='';toast('ListenBrainz connected')}catch(err){$('#lbst').textContent=ipcMsg(err)}};
+ $('#lbout').onclick=async()=>lbRender(await NATIVE.integ.lbLogout())}
 
 /* ---------- views ---------- */
 const V={};
