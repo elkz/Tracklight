@@ -281,4 +281,53 @@ async function lfFlush() {
 }
 setInterval(() => lfFlush().catch(() => {}), 10 * 60 * 1000);
 
-module.exports = { svcKeys, setSvcKey, spLogin, spLogout, spStatus, spPlaylists, spPlaylist, spEmbed, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble };
+/* ---------- ListenBrainz ----------
+   Sign in with your user token (listenbrainz.org/settings). Listens wait in a queue when ListenBrainz can't be reached. */
+const LB_API = env('TL_LB_API') || 'https://api.listenbrainz.org';
+async function lbCall(path, token, body) {
+  const r = await net.fetch(LB_API + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Token ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || `ListenBrainz replied ${r.status}`); e.status = r.status; throw e; }
+  return j;
+}
+function lbStatus() { const B = load().listenbrainz; return B && B.token ? { connected: true, user: B.user, queued: (B.queue || []).length } : { connected: false }; }
+async function lbLogin(token) {
+  token = String(token || '').trim();
+  if (!/^[\w-]{20,80}$/.test(token)) throw new Error('Paste your user token from listenbrainz.org/settings');
+  const j = await lbCall('/1/validate-token', token);
+  if (!j.valid) throw new Error('ListenBrainz did not accept that token');
+  load().listenbrainz = { token, user: j.user_name, queue: [] }; save();
+  return lbStatus();
+}
+function lbLogout() { delete load().listenbrainz; save(); return lbStatus(); }
+const lbTrack = m => ({ artist_name: m.artist, track_name: m.title, ...(m.album ? { release_name: m.album } : {}),
+  additional_info: { media_player: 'Tracklight', submission_client: 'Tracklight', submission_client_version: app.getVersion(), ...(m.duration ? { duration_ms: Math.round(m.duration * 1000) } : {}) } });
+async function lbNow(m) {
+  const B = load().listenbrainz; if (!B || !B.token) return;
+  await lbCall('/1/submit-listens', B.token, { listen_type: 'playing_now', payload: [{ track_metadata: lbTrack(m) }] });
+}
+async function lbScrobble(m) {
+  const B = load().listenbrainz; if (!B || !B.token) return;
+  B.queue = B.queue || [];
+  B.queue.push({ listened_at: m.timestamp, track_metadata: lbTrack(m) });
+  if (B.queue.length > 1000) B.queue = B.queue.slice(-1000);
+  save();
+  await lbFlush();
+}
+let lbBusy = false;
+async function lbFlush() {
+  const B = load().listenbrainz;
+  if (lbBusy || !B || !B.token || !(B.queue || []).length) return;
+  lbBusy = true;
+  try {
+    while (B.queue.length) {
+      const batch = B.queue.slice(0, 100);
+      try { await lbCall('/1/submit-listens', B.token, { listen_type: batch.length > 1 ? 'import' : 'single', payload: batch }); }
+      catch (e) { if (e.status && e.status >= 400 && e.status < 500 && e.status !== 429) { B.queue.splice(0, batch.length); save(); } break; } // keep for later when ListenBrainz is down or busy
+      B.queue.splice(0, batch.length); save();
+    }
+  } finally { lbBusy = false; }
+}
+setInterval(() => lbFlush().catch(() => {}), 10 * 60 * 1000);
+
+module.exports = { svcKeys, setSvcKey, spLogin, spLogout, spStatus, spPlaylists, spPlaylist, spEmbed, dcConfig, dcSet, dcStop, lfStart, lfFinish, lfLogout, lfStatus, lfNow, lfScrobble, lbLogin, lbLogout, lbStatus, lbNow, lbScrobble };

@@ -141,7 +141,7 @@ ipcMain.handle('cast-discover', () => cast.discover());
 /* Lidarr and SoulSync API keys: kept encrypted with Spotify and Last.fm, not in the settings file */
 ipcMain.on('svc-keys-get', e => { e.returnValue = integ.svcKeys(); });
 ipcMain.handle('svc-key-set', (_e, k, v) => integ.setSvcKey(k, v));
-for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble'])
+for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble', 'lbLogin', 'lbLogout', 'lbStatus', 'lbNow', 'lbScrobble'])
   ipcMain.handle('integ-' + n, (_e, ...a) => integ[n](...a));
 ipcMain.handle('cast-select', (_e, id) => cast.select(id));
 ipcMain.handle('cast-load', (_e, m) => { if (!m || !isMusicFile(m.abs)) throw new Error('Not a music file in your folders'); return cast.load(m); });
@@ -236,6 +236,48 @@ ipcMain.handle('meta', async (_e, abs) => {
   };
 });
 
+
+/* Lyrics: the song's own tags first, then a .lrc file beside it, then LRCLIB (free, no account) */
+const lyrCache = new Map();
+const LRCLIB = () => env('TL_LRCLIB') || 'https://lrclib.net';
+const isSynced = t => /^\s*\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/m.test(t || '');
+ipcMain.handle('lyrics', async (_e, q) => {
+  q = q || {};
+  const key = JSON.stringify([q.abs, q.title, q.artist]);
+  if (lyrCache.has(key)) return lyrCache.get(key);
+  const done = v => { lyrCache.set(key, v); if (lyrCache.size > 300) lyrCache.delete(lyrCache.keys().next().value); return v; };
+  if (q.abs && isMusicFile(q.abs)) {
+    try {
+      const m = await mm.parseFile(q.abs, { duration: false, skipCovers: true });
+      for (const l of m.common.lyrics || []) {
+        if (l && Array.isArray(l.syncText) && l.syncText.length) return done({ synced: l.syncText.filter(x => x.timestamp != null).map(x => `[${fmtLrc(x.timestamp / 1000)}]${x.text}`).join('\n'), source: 'the song file' });
+        const t = typeof l === 'string' ? l : l && l.text;
+        if (t) return done({ [isSynced(t) ? 'synced' : 'plain']: t, source: 'the song file' });
+      }
+    } catch {}
+    const lrc = q.abs.replace(/\.[^.\\/]+$/, '.lrc');
+    try { const t = await fsp.readFile(lrc, 'utf8'); if (t.trim()) return done({ [isSynced(t) ? 'synced' : 'plain']: t.slice(0, 200000), source: 'a .lrc file' }); } catch {}
+  }
+  if (!q.title || !q.artist) return done({ none: true });
+  const H = { 'User-Agent': `Tracklight/${app.getVersion()} (https://github.com/elkz/Tracklight)` };
+  const pick = j => j && (j.syncedLyrics || j.plainLyrics) ? { synced: j.syncedLyrics || null, plain: j.plainLyrics || null, instrumental: !!j.instrumental, source: 'LRCLIB' } : null;
+  try {
+    const u = new URL('/api/get', LRCLIB());
+    u.searchParams.set('track_name', q.title); u.searchParams.set('artist_name', q.artist);
+    if (q.album) u.searchParams.set('album_name', q.album); if (q.duration) u.searchParams.set('duration', Math.round(q.duration));
+    let r = await net.fetch(u.href, { headers: H });
+    if (r.ok) { const v = pick(await r.json()); if (v) return done(v); }
+    const s2 = new URL('/api/search', LRCLIB()); s2.searchParams.set('track_name', q.title); s2.searchParams.set('artist_name', q.artist);
+    r = await net.fetch(s2.href, { headers: H });
+    if (r.ok) {
+      const list = (await r.json()) || [];
+      const close = list.filter(x => !q.duration || !x.duration || Math.abs(x.duration - q.duration) < 6);
+      const v = pick(close.find(x => x.syncedLyrics) || close[0]); if (v) return done(v);
+    }
+    return done({ none: true });
+  } catch { return { none: true, offline: true }; } // not cached: try again later
+});
+const fmtLrc = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(2).padStart(5, '0')}`;
 
 /* Lidarr requests go through the app, so there are no browser network limits */
 ipcMain.handle('http', async (_e, url, opt) => {

@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('tracklight', {
   pickImage: () => ipcRenderer.invoke('pick-image'),
   version: () => ipcRenderer.invoke('app-version'),
   platform: process.platform,
+  lyrics: q => ipcRenderer.invoke('lyrics', q),
   npState: d => ipcRenderer.send('np-state', d),
   trayConfig: d => ipcRenderer.send('tray-config', d),
   onMediaCmd: cb => ipcRenderer.on('media-cmd', (_e, c) => cb(c)),
@@ -30,7 +31,7 @@ contextBridge.exposeInMainWorld('tracklight', {
     install: () => ipcRenderer.invoke('update-install'),
     onStatus: cb => ipcRenderer.on('update-status', (_e, d) => cb(d))
   },
-  integ: Object.fromEntries(['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble']
+  integ: Object.fromEntries(['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble', 'lbLogin', 'lbLogout', 'lbStatus', 'lbNow', 'lbScrobble']
     .map(n => [n, (...a) => ipcRenderer.invoke('integ-' + n, ...a)])),
   dzTracks: q => ipcRenderer.invoke('dz-tracks', q),
   mbTracks: id => ipcRenderer.invoke('mb-tracks', id),
