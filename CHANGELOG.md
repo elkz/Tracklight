@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1
+- Fixed: 1.7.0 could find no songs (or mix up their details) when scanning your music folders. Your library is rebuilt automatically after updating
+- The release checks now scan a test song on Windows, Mac and Linux before anything is published, so a broken scanner can't ship again
+
 ## 1.7.0
 - Fixed: since 1.5.0, newly scanned songs lost their track number, disc number, album artist and genre (the tag reader renamed them). Tracklight re-reads your tags once after updating to put them back
 - Crossfade between songs (Settings → Playback), with gapless playback and an option to play albums straight through
