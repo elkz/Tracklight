@@ -112,12 +112,14 @@ jobs:
           ls -la out
           V=$(node -p "require('./package.json').version")
           NOTES=$(awk "/^## $V/{f=1;next}/^## /{f=0}f" CHANGELOG.md)
+          # Only the newest version may be marked Latest (that is what the app's updater reads),
+          # even if an older version's release finishes later
+          NEWEST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          if [ "$NEWEST" = "v$V" ]; then LATEST=true; else LATEST=false; fi
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" out/* --clobber
+            # A run that GitHub interrupted can leave the release as a draft: publish it
+            gh release edit "v$V" --draft=false --latest=$LATEST
           else
-            # Only the newest version may be marked Latest (that is what the app's updater reads),
-            # even if an older version's release finishes later
-            NEWEST=$(git tag -l 'v*' --sort=-v:refname | head -1)
-            if [ "$NEWEST" = "v$V" ]; then LATEST=true; else LATEST=false; fi
             gh release create "v$V" out/* --title "Tracklight $V" --notes "${NOTES:-Tracklight $V}" --verify-tag --latest=$LATEST
           fi
