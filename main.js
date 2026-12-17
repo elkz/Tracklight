@@ -156,6 +156,8 @@ ipcMain.handle('svc-key-set', (_e, k, v) => integ.setSvcKey(k, v));
 for (const n of ['spLogin', 'spLogout', 'spStatus', 'spPlaylists', 'spPlaylist', 'spEmbed', 'dcConfig', 'dcSet', 'lfStart', 'lfFinish', 'lfLogout', 'lfStatus', 'lfNow', 'lfScrobble', 'lbLogin', 'lbLogout', 'lbStatus', 'lbNow', 'lbScrobble'])
   ipcMain.handle('integ-' + n, (_e, ...a) => integ[n](...a));
 ipcMain.handle('cast-select', (_e, id) => cast.select(id));
+ipcMain.handle('cast-add', (_e, id) => cast.addSpeaker(String(id || '').slice(0, 260)));
+ipcMain.handle('cast-remove', (_e, id) => cast.removeSpeaker(String(id || '').slice(0, 260)));
 ipcMain.handle('cast-load', (_e, m) => { if (!m || !isMusicFile(m.abs)) throw new Error('Not a music file in your folders'); return cast.load(m); });
 ipcMain.handle('cast-play', () => cast.play());
 ipcMain.handle('cast-pause', () => cast.pause());

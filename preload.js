@@ -43,6 +43,8 @@ contextBridge.exposeInMainWorld('tracklight', {
   cast: {
     discover: () => ipcRenderer.invoke('cast-discover'),
     select: id => ipcRenderer.invoke('cast-select', id),
+    add: id => ipcRenderer.invoke('cast-add', id),
+    remove: id => ipcRenderer.invoke('cast-remove', id),
     load: m => ipcRenderer.invoke('cast-load', m),
     play: () => ipcRenderer.invoke('cast-play'),
     pause: () => ipcRenderer.invoke('cast-pause'),

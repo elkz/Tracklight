@@ -285,6 +285,7 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 #picker .curd{display:flex;gap:14px;align-items:center;padding:4px 0 16px;border-bottom:1px solid var(--line2);margin-bottom:8px}
 #picker .curd .ic{width:36px;height:36px;color:var(--acc)}#picker .curd b{display:block;color:var(--acc);font-size:15px}#picker .curd small{color:var(--mut);font-size:12px}
 #picker .lbl{font-size:13px;font-weight:700;margin:12px 0 4px;color:var(--ink)}
+.dv .gk{margin-left:auto;width:20px;height:20px;border:2px solid var(--mut);display:grid;place-items:center;flex:none}.dv .gk.on{background:var(--acc);border-color:var(--acc);color:var(--onacc)}.dv .gk .ic{width:14px;height:14px;color:inherit}
 .dv{display:flex;width:100%;gap:14px;align-items:center;padding:10px 8px;text-align:left}.dv:hover{background:var(--line2)}.dv .ic{width:26px;height:26px;color:var(--mut)}
 .dv b{display:block;font-weight:600;font-size:14px}.dv small{color:var(--mut);font-size:12px}.dv[disabled]{opacity:.6;pointer-events:none}
 #picker .help{font-size:12px;color:var(--mut);margin:14px 0 0;line-height:1.5}
@@ -703,7 +704,7 @@ window.addEventListener('beforeunload',savePlayer);
 function playList(tracks,start=0,name=''){if(!tracks.length)return;P.base=tracks.slice();P.ctxName=name;
  if(P.shuffle){const first=tracks[start];P.q=[first,...shuffleArr(tracks.filter((_,i)=>i!==start))];P.i=0}else{P.q=tracks.slice();P.i=start}load(true)}
 /* output: this computer, or a speaker on the network */
-let OUT=null,DEV=[],pickerOpen=false,connecting=null,searching=false;const RS={state:'idle',time:0,duration:0,volume:.5,volT:0,pre:.5};
+let OUT=null,DEV=[],GROUP=[],grouping=null,pickerOpen=false,connecting=null,searching=false;const RS={state:'idle',time:0,duration:0,volume:.5,volT:0,pre:.5};
 const isPlaying=()=>OUT?(RS.state==='playing'||RS.state==='buffering'):!au.paused&&!pausing;
 const XF={on:false};let SP={key:null,ready:false};
 const curTime=()=>OUT?RS.time:au.currentTime;
@@ -1014,34 +1015,41 @@ if(NATIVE&&NATIVE.update){NATIVE.update.onStatus(u=>{UPD=u;updUI()});NATIVE.upda
 /* ---------- connect to a speaker ---------- */
 ICON.speaker='<rect x="6" y="2" width="12" height="20" class="s"/><circle cx="12" cy="14" r="3.5" class="s"/><path d="M11 6h2v2h-2z" fill="currentColor"/>';
 ICON.monitor='<rect x="2" y="4" width="20" height="13" class="s"/><path d="M8 21h8M12 17v4" class="s"/>';
+ICON.check='<path d="M4 12l5 5L20 6" class="s" stroke-width="3"/>';
 ICON.castd='<path d="M2 8V4h20v16h-8M2 12a9 9 0 019 9M2 16a5 5 0 015 5" class="s"/><path d="M2 20h1.5v1.5H2z" fill="currentColor"/>';
 const devKind=d=>d.type==='cast'?'Google Cast':d.model==='Sonos'?'Sonos':`DLNA${d.model&&d.model!=='DLNA speaker'?' • '+d.model:''}`;
 function connUI(){document.body.classList.toggle('casting',!!OUT);layoutStrips();$('#cbtn').classList.toggle('on',!!OUT);$('#cbtn').title=OUT?`Playing on ${OUT.name}`:'Connect to a device';
- $('#castline').innerHTML=OUT?`${I('speaker')}<span>Playing on ${esc(OUT.name)}</span>`:''}
+ const more=GROUP.length;$('#castline').innerHTML=OUT?`${I('speaker')}<span>Playing on ${esc(OUT.name)}${more?` and ${more} other speaker${more>1?'s':''}`:''}</span>`:''}
 function renderPicker(){const p=$('#picker');if(!pickerOpen)return;const others=DEV.filter(d=>!OUT||d.id!==OUT.id);
+ const grow=d=>{const on=GROUP.includes(d.id);return`<button class="dv" data-grp="${esc(d.id)}" ${grouping?'disabled':''} aria-pressed="${on}">${I(d.type==='cast'?'castd':'speaker')}<span><b>${esc(d.name)}</b><small>${esc(grouping===d.id?(on?'Removing…':'Adding…'):devKind(d)+(on&&OUT.sync&&d.sync?' • Sonos group':''))}</small></span><i class="gk ${on?'on':''}">${on?I('check'):''}</i></button>`};
  const row=(id,icon,name,sub)=>`<button class="dv" data-dev="${esc(id)}" ${connecting?'disabled':''}>${I(icon)}<span><b>${esc(name)}</b><small>${esc(connecting===id?'Connecting…':sub)}</small></span></button>`;
  p.innerHTML=`<h4>Connect to a device</h4><div class="curd">${I(OUT?(OUT.type==='cast'?'castd':'speaker'):'monitor')}<div><small>Current device</small><b>${esc(OUT?OUT.name:'This computer')}</b>${OUT?`<small>${esc(devKind(OUT))}</small>`:''}</div></div>
  <div class="lbl">Select another device</div>${OUT?row('local','monitor','This computer','Tracklight'):''}${others.map(d=>row(d.id,d.type==='cast'?'castd':'speaker',d.name,devKind(d))).join('')}
+ ${OUT&&others.length?`<div class="lbl">Also play on</div><p class="help" style="margin:0 0 4px">Tick speakers to play the same music on them too. Sonos speakers with a Sonos main speaker join a proper Sonos group and stay in perfect sync; other speakers start together but can drift slightly.</p>${others.map(grow).join('')}`:''}
  ${searching?`<p class="note" style="padding:8px">Looking for speakers on your network…</p>`:!others.length?`<p class="note" style="padding:8px">No speakers found.</p>`:''}
  <button class="btn" data-dev="rescan" style="margin-top:8px" ${searching?'disabled':''}>${I('refresh')} Search again</button>
  <p class="help">Speakers must be on the same network as this computer. ${IS_WIN?'The first time you connect, Windows may ask to let Tracklight through the firewall: allow it on private networks.':IS_MAC?'The first time you connect, macOS may ask whether Tracklight can accept incoming connections: click Allow.':'If your computer has a firewall turned on, allow Tracklight on your home network.'} If you use a VPN, turn on its local network sharing option.</p>`}
 function search(){searching=true;renderPicker();NATIVE.cast.discover().then(d=>{DEV=d;renderPicker()}).catch(()=>{});clearTimeout(search.t);search.t=setTimeout(()=>{searching=false;renderPicker()},8000)}
 function openPicker(){pickerOpen=true;$('#picker').classList.add('on');renderPicker();search()}
 function closePicker(){pickerOpen=false;$('#picker').classList.remove('on')}
+async function toggleGroup(id){if(grouping||!OUT)return;const d=DEV.find(x=>x.id===id);if(!d)return;const on=GROUP.includes(id);grouping=id;renderPicker();
+ try{if(on){await NATIVE.cast.remove(id);GROUP=GROUP.filter(x=>x!==id)}else{const r=await NATIVE.cast.add(id);GROUP=r.group||[...GROUP,id];toast(`Now also playing on ${d.name}`)}}catch(e){toast(`Could not add ${d.name}: ${ipcMsg(e)}`,true)}
+ grouping=null;connUI();renderPicker()}
 async function selectDevice(id){if(connecting)return;if(id==='rescan')return search();
  const has=!!cur(),pos=has?curTime():0,was=has&&isPlaying();
- if(id==='local'){if(!OUT)return closePicker();OUT=null;rc(NATIVE.cast.stop());RS.state='idle';connUI();setVolUI();closePicker();if(has)await load(was,pos);toast('Playing on this computer');return}
+ if(id==='local'){if(!OUT)return closePicker();OUT=null;GROUP=[];rc(NATIVE.cast.stop());RS.state='idle';connUI();setVolUI();closePicker();if(has)await load(was,pos);toast('Playing on this computer');return}
  const d=DEV.find(x=>x.id===id);if(!d||(OUT&&OUT.id===id))return closePicker();
  connecting=id;renderPicker();
- try{const r=await NATIVE.cast.select(id);endCrossfade();dropSpare();au.pause();OUT=d;RS.volume=typeof r.volume==='number'?r.volume:.5;RS.state='idle';RS.volT=0;connUI();setVolUI();connecting=null;closePicker();toast(`Connected to ${d.name}`);if(has)await load(was,pos);else{updatePP();markPlaying()}}
+ try{const r=await NATIVE.cast.select(id);endCrossfade();dropSpare();au.pause();OUT=d;GROUP=[];RS.volume=typeof r.volume==='number'?r.volume:.5;RS.state='idle';RS.volT=0;connUI();setVolUI();connecting=null;closePicker();toast(`Connected to ${d.name}`);if(has)await load(was,pos);else{updatePP();markPlaying()}}
  catch(e){connecting=null;renderPicker();toast(`Could not connect to ${d.name}: ${ipcMsg(e)}`,true)}}
 if(NATIVE&&NATIVE.cast){$('#cbtn').hidden=false;
  $('#cbtn').onclick=e=>{e.stopPropagation();pickerOpen?closePicker():openPicker()};
- $('#picker').onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-dev]');if(b)selectDevice(b.dataset.dev)};
+ $('#picker').onclick=e=>{e.stopPropagation();const g=e.target.closest('[data-grp]');if(g)return toggleGroup(g.dataset.grp);const b=e.target.closest('[data-dev]');if(b)selectDevice(b.dataset.dev)};
  document.addEventListener('click',e=>{if(pickerOpen&&!e.target.closest('#picker'))closePicker()});
  NATIVE.cast.onDevices(d=>{DEV=d;renderPicker()});
  NATIVE.cast.onStatus(s=>{if(!OUT)return;
-  if(s.disconnected){const n=OUT.name;OUT=null;RS.state='idle';connUI();updatePP();markPlaying();setVolUI();toast(s.error||`Disconnected from ${n}`,true);return}
+  if(Array.isArray(s.group)&&s.group.join()!==GROUP.join()){GROUP=s.group;connUI();renderPicker()}
+  if(s.disconnected){const n=OUT.name;OUT=null;GROUP=[];RS.state='idle';connUI();updatePP();markPlaying();setVolUI();toast(s.error||`Disconnected from ${n}`,true);return}
   if(s.error)toast(s.error,true);
   if(s.finished){next(true);return}
   if(typeof s.time==='number'&&!seeking)RS.time=s.time;if(s.duration)RS.duration=s.duration;if(s.state)RS.state=s.state;

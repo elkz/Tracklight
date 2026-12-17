@@ -74,7 +74,7 @@ function publish(entry, ext, host) {
 /* ---------- discovery ---------- */
 const devices = new Map();
 let bonjour = null;
-const list = () => [...devices.values()].map(({ id, name, type, model, host }) => ({ id, name, type, model, host }));
+const list = () => [...devices.values()].map(({ id, name, type, model, host, rincon }) => ({ id, name, type, model, host, sync: !!rincon }));
 const changed = () => send('cast-devices', list());
 
 function discover() {
@@ -132,17 +132,22 @@ async function describe(loc) {
   const host = new URL(loc).host, ctl = u => { const v = new URL(u, base); return v.host === host && v.protocol === 'http:' ? v.href : null; };
   if (!ctl(avt.ctl) || (rc && !ctl(rc.ctl))) return null; // control addresses must be on the speaker itself
   const sonos = /sonos/i.test(tag(x, 'manufacturer'));
-  const udn = tag(x, 'UDN') || loc;
+  const udn = tag(x, 'UDN') || loc, rin = /^uuid:(RINCON_[0-9A-F]{12,20})$/i.exec(udn);
   return {
     id: 'dlna:' + udn.slice(0, 200), type: 'dlna', name: (tag(x, 'roomName') || tag(x, 'friendlyName') || new URL(loc).hostname).slice(0, 80),
-    model: sonos ? 'Sonos' : (tag(x, 'modelName') || 'DLNA speaker').slice(0, 80), host: new URL(loc).hostname, sonos,
+    model: sonos ? 'Sonos' : (tag(x, 'modelName') || 'DLNA speaker').slice(0, 80), host: new URL(loc).hostname, sonos, rincon: sonos && rin ? rin[1] : '',
     avt: { type: avt.type.slice(0, 200), url: ctl(avt.ctl) }, rc: rc ? { type: rc.type.slice(0, 200), url: ctl(rc.ctl) } : null
   };
 }
 
 /* ---------- control ---------- */
-let S = null; // active session
-function status(extra) { if (S) send('cast-status', { state: S.state, time: S.time, duration: S.duration, volume: S.volume, ...extra }); }
+let S = null; // the main speaker: its position and state drive the player
+let F = []; // other speakers playing along with it
+const extra = () => F.map(f => f.dev.id);
+const along = () => F.filter(f => !f.joined); // Sonos speakers grouped with a Sonos main speaker follow it by themselves
+function status(extra2) { if (S) send('cast-status', { state: S.state, time: S.time, duration: S.duration, volume: S.volume, group: extra(), ...extra2 }); }
+// Run a command on the main speaker and every other speaker together. Only the main speaker's errors count.
+async function onAll(fn) { const r = await Promise.allSettled([S, ...along()].map(s => fn(s))); if (r[0].status === 'rejected') throw r[0].reason; }
 
 async function select(id) {
   await stop();
@@ -156,45 +161,73 @@ async function select(id) {
   return { ok: true, volume: S.volume };
 }
 
+async function addSpeaker(id) {
+  if (!S) throw new Error('Connect to a speaker first');
+  if (S.dev.id === id || F.some(f => f.dev.id === id)) return { ok: true, group: extra() };
+  if (F.length >= 8) throw new Error('Up to 9 speakers can play at once');
+  const d = devices.get(id); if (!d) throw new Error('That speaker is no longer available. Search again.');
+  const s = { dev: d, follower: true, volume: 0.5, load: 0 };
+  if (d.type === 'cast') await castConnect(s);
+  else { try { s.volume = await dlnaGetVolume(s); } catch {} }
+  F.push(s);
+  if (S.dev.rincon && d.rincon) {
+    // Sonos with Sonos: make it a real Sonos group, so the speakers stay in perfect sync
+    await soap(d.avt, 'SetAVTransportURI', { InstanceID: 0, CurrentURI: 'x-rincon:' + S.dev.rincon, CurrentURIMetaData: '' }).then(() => { s.joined = true; }).catch(() => {});
+  }
+  if (!s.joined && S.media) await loadOn(s, { ...S.media, start: S.time, autoplay: S.state === 'playing' || S.state === 'buffering' }).catch(() => {});
+  status();
+  return { ok: true, group: extra() };
+}
+async function removeSpeaker(id) { const s = F.find(f => f.dev.id === id); if (!s) return; F = F.filter(f => f !== s); await stopSession(s); status(); }
+
 async function load(m) {
   if (!S) throw new Error('No speaker selected');
-  const d = S.dev, id = ++S.load;
+  S.media = m;
+  Object.assign(S, { state: 'buffering', time: m.start || 0, duration: m.duration || 0, sawPlay: false, finished: false, userStop: false });
+  status();
+  await onAll(s => loadOn(s, m));
+}
+async function loadOn(s, m) {
+  const d = s.dev, id = ++s.load;
   const ext = path.extname(m.abs).slice(1).toLowerCase(), mime = MIME[ext] || 'audio/mpeg';
   const url = publish({ abs: m.abs, mime }, ext, d.host);
   const art = m.art ? publish({ buf: Buffer.from(m.art), mime: 'image/jpeg' }, 'jpg', d.host) : '';
-  Object.assign(S, { state: 'buffering', time: m.start || 0, duration: m.duration || 0, sawPlay: false, finished: false, userStop: false });
-  status();
   if (d.type === 'cast') {
     const media = { contentId: url, contentType: mime, streamType: 'BUFFERED', metadata: { type: 0, metadataType: 3, title: m.title, artist: m.artist, albumName: m.album, images: art ? [{ url: art }] : [] } };
-    await new Promise((res, rej) => S.player.load(media, { autoplay: m.autoplay !== false, currentTime: m.start || 0 }, (e, st) => e ? rej(friendly(e)) : (castStatus(st), res())));
+    await new Promise((res, rej) => s.player.load(media, { autoplay: m.autoplay !== false, currentTime: m.start || 0 }, (e, st) => e ? rej(friendly(e)) : (s === S && castStatus(st), res())));
   } else {
     const meta = `<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/"><item id="1" parentID="0" restricted="1"><dc:title>${xesc(m.title)}</dc:title><dc:creator>${xesc(m.artist)}</dc:creator><upnp:artist>${xesc(m.artist)}</upnp:artist><upnp:album>${xesc(m.album)}</upnp:album>${art ? `<upnp:albumArtURI>${xesc(art)}</upnp:albumArtURI>` : ''}<upnp:class>object.item.audioItem.musicTrack</upnp:class><res protocolInfo="http-get:*:${mime}:*"${m.duration ? ` duration="${hms(m.duration)}.000"` : ''}>${xesc(url)}</res></item></DIDL-Lite>`;
-    try { await avt('Stop'); } catch {}
-    await avt('SetAVTransportURI', { CurrentURI: url, CurrentURIMetaData: meta });
-    if (m.autoplay !== false) await avt('Play', { Speed: 1 });
+    try { await avtOn(s, 'Stop'); } catch {}
+    await avtOn(s, 'SetAVTransportURI', { CurrentURI: url, CurrentURIMetaData: meta });
+    if (m.autoplay !== false) await avtOn(s, 'Play', { Speed: 1 });
     if (m.start > 1) {
-      for (let i = 0; i < 20 && S && S.load === id; i++) { const st = await dlnaState().catch(() => ''); if (st === 'PLAYING' || st === 'PAUSED_PLAYBACK') break; await sleep(300); }
-      if (S && S.load === id) await avt('Seek', { Unit: 'REL_TIME', Target: hms(m.start) }).catch(() => {});
+      const live = () => (s === S || F.includes(s)) && s.load === id;
+      for (let i = 0; i < 20 && live(); i++) { const st = await dlnaStateOn(s).catch(() => ''); if (st === 'PLAYING' || st === 'PAUSED_PLAYBACK') break; await sleep(300); }
+      if (live()) await avtOn(s, 'Seek', { Unit: 'REL_TIME', Target: hms(m.start) }).catch(() => {});
     }
   }
 }
 
-async function play() { if (!S) return; S.userStop = false; if (S.dev.type === 'cast') await castCall('play'); else await avt('Play', { Speed: 1 }); S.state = 'playing'; status(); }
-async function pause() { if (!S) return; if (S.dev.type === 'cast') await castCall('pause'); else await avt('Pause'); S.state = 'paused'; status(); }
-async function seek(t) { if (!S) return; S.time = t; status(); if (S.dev.type === 'cast') await castCall('seek', t); else await avt('Seek', { Unit: 'REL_TIME', Target: hms(t) }); }
+async function play() { if (!S) return; S.userStop = false; await onAll(s => s.dev.type === 'cast' ? castCallOn(s, 'play') : avtOn(s, 'Play', { Speed: 1 })); S.state = 'playing'; status(); }
+async function pause() { if (!S) return; await onAll(s => s.dev.type === 'cast' ? castCallOn(s, 'pause') : avtOn(s, 'Pause')); S.state = 'paused'; status(); }
+async function seek(t) { if (!S) return; S.time = t; status(); await onAll(s => s.dev.type === 'cast' ? castCallOn(s, 'seek', t) : avtOn(s, 'Seek', { Unit: 'REL_TIME', Target: hms(t) })); }
 async function volume(v) {
   if (!S) return; v = Math.max(0, Math.min(1, v)); S.volume = v;
-  if (S.dev.type === 'cast') await new Promise(r => S.client.setVolume({ level: v }, () => r()));
-  else if (S.dev.rc) await soap(S.dev.rc, 'SetVolume', { InstanceID: 0, Channel: 'Master', DesiredVolume: Math.round(v * 100) });
+  // one volume for every speaker (Sonos group members included)
+  await Promise.allSettled([S, ...F].map(s => s.dev.type === 'cast' ? new Promise(r => s.client.setVolume({ level: v }, () => r())) : s.dev.rc ? soap(s.dev.rc, 'SetVolume', { InstanceID: 0, Channel: 'Master', DesiredVolume: Math.round(v * 100) }) : null));
 }
 function stopServer() { files.clear(); if (server) { try { server.close(); } catch {} server = null; port = 0; } }
-async function stop() {
-  const s = S; S = null; stopServer(); if (!s) return;
+async function stopSession(s) {
   clearInterval(s.timer);
   try {
     if (s.dev.type === 'cast') { await new Promise(r => { try { s.player ? s.client.stop(s.player, () => r()) : r(); } catch { r(); } setTimeout(r, 2500); }); try { s.client.close(); } catch {} }
+    else if (s.joined) await soap(s.dev.avt, 'BecomeCoordinatorOfStandaloneGroup', { InstanceID: 0 });
     else await soap(s.dev.avt, 'Stop', { InstanceID: 0 });
   } catch {}
+}
+async function stop() {
+  const s = S, fs = F; S = null; F = []; stopServer(); if (!s) return;
+  await Promise.allSettled([s, ...fs].map(stopSession));
 }
 
 /* Google Cast */
@@ -203,7 +236,7 @@ function castConnect(s) {
   return new Promise((res, rej) => {
     const c = new Client(); s.client = c;
     const to = setTimeout(() => { try { c.close(); } catch {} rej(new Error(`Could not reach ${s.dev.name}`)); }, 12000);
-    c.on('error', e => { clearTimeout(to); if (S === s) { send('cast-status', { disconnected: true, error: `Lost connection to ${s.dev.name}` }); clearInterval(s.timer); S = null; } rej(friendly(e)); try { c.close(); } catch {} });
+    c.on('error', e => { clearTimeout(to); if (S === s) { send('cast-status', { disconnected: true, error: `Lost connection to ${s.dev.name}` }); clearInterval(s.timer); S = null; } else if (F.includes(s)) { F = F.filter(f => f !== s); status({ error: `Lost connection to ${s.dev.name}. The other speakers keep playing` }); } rej(friendly(e)); try { c.close(); } catch {} });
     c.connect({ host: s.dev.host, port: s.dev.port }, () => {
       c.getVolume((e, v) => { if (v && typeof v.level === 'number') s.volume = v.level; });
       c.launch(DefaultMediaReceiver, (e, player) => {
@@ -216,7 +249,7 @@ function castConnect(s) {
     });
   });
 }
-function castCall(fn, arg) { return new Promise((res, rej) => { const cb = (e, st) => { if (e) return rej(friendly(e)); if (st) castStatus(st); res(); }; arg === undefined ? S.player[fn](cb) : S.player[fn](arg, cb); }); }
+function castCallOn(s, fn, arg) { return new Promise((res, rej) => { const cb = (e, st) => { if (e) return rej(friendly(e)); if (st && s === S) castStatus(st); res(); }; arg === undefined ? s.player[fn](cb) : s.player[fn](arg, cb); }); }
 function castStatus(st) {
   if (!S || !st) return;
   const ps = st.playerState;
@@ -238,11 +271,13 @@ async function soap(svc, action, args) {
   const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${action} xmlns:u="${svc.type}">${Object.entries(args || {}).map(([k, v]) => `<${k}>${xesc(v)}</${k}>`).join('')}</u:${action}></s:Body></s:Envelope>`;
   const r = await net.fetch(svc.url, { method: 'POST', headers: { 'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${svc.type}#${action}"` }, body });
   const t = await r.text();
-  if (!r.ok) { const code = (/<errorDescription>(.*?)<\/errorDescription>/.exec(t) || [])[1]; throw new Error(`${S ? S.dev.name : 'Speaker'} refused ${action}${code ? ': ' + code : ''}`); }
+  if (!r.ok) { const code = (/<errorDescription>(.*?)<\/errorDescription>/.exec(t) || [])[1]; throw new Error(`${[S, ...F].find(x => x && (x.dev.avt === svc || x.dev.rc === svc))?.dev.name || 'Speaker'} refused ${action}${code ? ': ' + code : ''}`); }
   return t;
 }
-const avt = (a, args) => soap(S.dev.avt, a, { InstanceID: 0, ...(args || {}) });
-async function dlnaState() { const t = await avt('GetTransportInfo'); return (/<CurrentTransportState>(.*?)<\/CurrentTransportState>/.exec(t) || [])[1] || ''; }
+const avtOn = (s, a, args) => soap(s.dev.avt, a, { InstanceID: 0, ...(args || {}) });
+const avt = (a, args) => avtOn(S, a, args);
+const dlnaState = () => dlnaStateOn(S);
+async function dlnaStateOn(s) { const t = await avtOn(s, 'GetTransportInfo'); return (/<CurrentTransportState>(.*?)<\/CurrentTransportState>/.exec(t) || [])[1] || ''; }
 async function dlnaGetVolume(s) { if (!s.dev.rc) return 0.5; const t = await soap(s.dev.rc, 'GetVolume', { InstanceID: 0, Channel: 'Master' }); return (+(/<CurrentVolume>(\d+)<\/CurrentVolume>/.exec(t) || [])[1] || 50) / 100; }
 
 async function poll() {
@@ -262,4 +297,4 @@ async function poll() {
   status();
 }
 
-module.exports = { init, discover, select, load, play, pause, seek, volume, stop, list };
+module.exports = { init, discover, select, addSpeaker, removeSpeaker, load, play, pause, seek, volume, stop, list };
