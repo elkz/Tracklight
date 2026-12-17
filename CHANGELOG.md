@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+- Tag editor: right-click a song or album and choose Edit tags. Change the title, artist, album, album artist, year, genre, track and disc numbers for one song or a whole album at once, and set the cover (from a file or found online). Undo straight after saving
+- Find tags online: Tracklight looks the album up on MusicBrainz, shows the matching releases, fills in every song's details and fetches the cover. Changes are highlighted so you can check them before saving
+- Tag check (Collection menu, or Settings → Library): lists albums with no cover, missing track numbers, no year or genre, mixed album artists or duplicate songs, with buttons to fix each one
+- Play on several speakers at once: connect to one, then tick others under "Also play on". Sonos speakers with a Sonos main speaker join a proper Sonos group and stay in sync
+
 ## 1.7.1
 - Fixed: 1.7.0 could find no songs (or mix up their details) when scanning your music folders. Your library is rebuilt automatically after updating
 - The release checks now scan a test song on Windows, Mac and Linux before anything is published, so a broken scanner can't ship again

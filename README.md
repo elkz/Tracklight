@@ -5,7 +5,8 @@ A Spotify-style desktop music player for your own music library, with Lidarr bui
 - Plays local and NAS music folders, reads tags and artwork, finds missing covers and artist photos online
 - Liked songs, playlists, queue, shuffle and repeat, media keys and system media controls
 - Lidarr: search and add artists, monitor albums, wanted list, download queue, upcoming releases
-- Plays to speakers on your network: Google Cast and DLNA/UPnP (including Sonos)
+- Plays to speakers on your network: Google Cast and DLNA/UPnP (including Sonos), on several at once
+- MusicBee-style tag editor: fix titles, artists, track numbers, years, genres and covers, or fill them in from MusicBrainz; a Tag check page finds albums that need it
 - Imports Spotify playlists and gets the missing songs through Lidarr
 - Search artists, albums and songs to add to Lidarr
 - Discord Rich Presence and Last.fm scrobbling
