@@ -253,6 +253,101 @@ ipcMain.handle('meta', async (_e, abs) => {
 });
 
 
+/* ---------- Tag editor ----------
+   Reads and writes tags with TagLib (node-taglib-sharp). Only music files inside your folders can be changed,
+   and every write returns what was there before, so it can be undone. */
+const TL = require('node-taglib-sharp');
+const TAGF = ['title', 'artist', 'albumArtist', 'album', 'year', 'track', 'trackCount', 'disc', 'discCount', 'genre'];
+function readTags(abs) {
+  const f = TL.File.createFromPath(abs);
+  try {
+    const t = f.tag;
+    return { title: t.title || '', artist: (t.performers || []).join('; '), albumArtist: (t.albumArtists || []).join('; '), album: t.album || '',
+      year: t.year || 0, track: t.track || 0, trackCount: t.trackCount || 0, disc: t.disc || 0, discCount: t.discCount || 0,
+      genre: (t.genres || []).join('; '), hasCover: (t.pictures || []).length > 0 };
+  } finally { f.dispose(); }
+}
+const cleanText = v => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 500);
+const cleanNum = (v, max) => { const n = Math.floor(+v || 0); return n > 0 && n <= max ? n : 0; };
+const list = v => cleanText(v).split(/\s*;\s*/).filter(Boolean).slice(0, 20);
+function writeTags(abs, set, pic) {
+  const f = TL.File.createFromPath(abs);
+  try {
+    const t = f.tag;
+    if ('title' in set) t.title = cleanText(set.title) || undefined;
+    if ('artist' in set) t.performers = list(set.artist);
+    if ('albumArtist' in set) t.albumArtists = list(set.albumArtist);
+    if ('album' in set) t.album = cleanText(set.album) || undefined;
+    if ('year' in set) t.year = cleanNum(set.year, 9999);
+    if ('track' in set) t.track = cleanNum(set.track, 9999);
+    if ('trackCount' in set) t.trackCount = cleanNum(set.trackCount, 9999);
+    if ('disc' in set) t.disc = cleanNum(set.disc, 999);
+    if ('discCount' in set) t.discCount = cleanNum(set.discCount, 999);
+    if ('genre' in set) t.genres = list(set.genre);
+    if (pic) {
+      const p = TL.Picture.fromData(TL.ByteVector.fromByteArray(pic.data));
+      p.type = TL.PictureType.FrontCover; p.mimeType = pic.mime;
+      t.pictures = [p, ...(t.pictures || []).filter(x => x.type !== TL.PictureType.FrontCover)];
+    }
+    f.save();
+  } finally { f.dispose(); }
+}
+const imgMime = b => b[0] === 0xff && b[1] === 0xd8 ? 'image/jpeg' : b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : null;
+ipcMain.handle('tags-get', async (_e, paths) => (Array.isArray(paths) ? paths : []).slice(0, 5000).map(abs => {
+  if (!isMusicFile(abs)) return { abs, error: 'Not a music file in your folders' };
+  try { return { abs, ...readTags(abs) }; } catch (e) { return { abs, error: String(e.message || e).slice(0, 200) }; }
+}));
+ipcMain.handle('tags-set', async (_e, edits, opts) => {
+  opts = opts || {};
+  let pic = null;
+  if (opts.picture && opts.picture.data) {
+    const data = new Uint8Array(opts.picture.data);
+    const mime = imgMime(data);
+    if (!mime || data.length > 20 * 1024 * 1024) throw new Error('The cover must be a JPEG or PNG under 20 MB');
+    pic = { data, mime };
+  }
+  const ok = [], failed = [], undo = [], dirs = new Set();
+  for (const ed of (Array.isArray(edits) ? edits : []).slice(0, 5000)) {
+    const abs = ed && ed.abs;
+    if (!isMusicFile(abs)) { failed.push({ abs, error: 'Not a music file in your folders' }); continue; }
+    const set = {}; for (const k of TAGF) if (ed.set && k in ed.set) set[k] = ed.set[k];
+    try {
+      const before = readTags(abs), old = {}; for (const k of Object.keys(set)) old[k] = before[k];
+      writeTags(abs, set, pic); ok.push(abs); undo.push({ abs, set: old }); dirs.add(path.dirname(abs));
+    } catch (e) { failed.push({ abs, error: String(e.message || e).slice(0, 200) }); }
+  }
+  // also save the cover as cover.jpg in each album folder, so other players find it too
+  if (pic && opts.folderCover && pic.mime === 'image/jpeg') for (const d of dirs) if (inRoots(d)) { try { await fsp.writeFile(path.join(d, 'cover.jpg'), pic.data); } catch {} }
+  return { ok, failed, undo };
+});
+/* MusicBrainz lookups for "Find tags online" */
+ipcMain.handle('mb-find-releases', async (_e, artist, album) => {
+  const q = [album && `release:"${lucene(album)}"`, artist && !/^various artists$/i.test(artist) && `artist:"${lucene(artist)}"`].filter(Boolean).join(' AND ');
+  if (!q) return [];
+  const j = await mbJson(`${ART.mb}/ws/2/release?query=${encodeURIComponent(q)}&fmt=json&limit=15`);
+  return ((j && j.releases) || []).map(r => ({
+    id: r.id, title: r.title, artist: (r['artist-credit'] || []).map(c => (c.name || (c.artist && c.artist.name) || '') + (c.joinphrase || '')).join(''),
+    date: r.date || '', country: r.country || '', status: r.status || '', disambiguation: r.disambiguation || '', score: r.score || 0,
+    tracks: r['track-count'] || (r.media || []).reduce((n, m) => n + (m['track-count'] || 0), 0),
+    format: [...new Set((r.media || []).map(m => m.format).filter(Boolean))].join(' + '), discs: (r.media || []).length
+  }));
+});
+ipcMain.handle('mb-release', async (_e, id) => {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id))) throw new Error('Not a MusicBrainz release ID');
+  const r = await mbJson(`${ART.mb}/ws/2/release/${id}?inc=recordings+artist-credits+release-groups+genres&fmt=json`);
+  if (!r) throw new Error('MusicBrainz did not return that release');
+  const credit = a => (a || []).map(c => (c.name || (c.artist && c.artist.name) || '') + (c.joinphrase || '')).join('');
+  const rg = r['release-group'] || {};
+  const genre = [...(r.genres || []), ...(rg.genres || [])].sort((a, b) => (b.count || 0) - (a.count || 0))[0];
+  return {
+    id: r.id, title: r.title, artist: credit(r['artist-credit']), year: +(String(r.date || rg['first-release-date'] || '').slice(0, 4)) || 0,
+    genre: genre ? genre.name.replace(/\b\w/g, c => c.toUpperCase()) : '', discs: (r.media || []).length,
+    tracks: (r.media || []).flatMap(m => (m.tracks || []).map(t => ({ disc: m.position || 1, track: +t.position || +t.number || 0, trackCount: m['track-count'] || (m.tracks || []).length,
+      title: t.title || (t.recording && t.recording.title) || '', artist: credit(t['artist-credit'] || (t.recording && t.recording['artist-credit'])), length: Math.round((t.length || (t.recording && t.recording.length) || 0) / 1000) })))
+  };
+});
+ipcMain.handle('caa-front', async (_e, id) => /^[0-9a-f-]{36}$/i.test(String(id)) ? getImage(`${ART.caa}/release/${id}/front-500`) : null);
+
 /* Lyrics: the song's own tags first, then a .lrc file beside it, then LRCLIB (free, no account) */
 const lyrCache = new Map();
 const LRCLIB = () => env('TL_LRCLIB') || 'https://lrclib.net';
