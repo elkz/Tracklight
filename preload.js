@@ -20,6 +20,9 @@ contextBridge.exposeInMainWorld('tracklight', {
   pickImage: () => ipcRenderer.invoke('pick-image'),
   version: () => ipcRenderer.invoke('app-version'),
   platform: process.platform,
+  npState: d => ipcRenderer.send('np-state', d),
+  trayConfig: d => ipcRenderer.send('tray-config', d),
+  onMediaCmd: cb => ipcRenderer.on('media-cmd', (_e, c) => cb(c)),
   titleBar: (c, s) => ipcRenderer.invoke('title-bar', c, s),
   update: {
     get: () => ipcRenderer.invoke('update-get'),

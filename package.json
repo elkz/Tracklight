@@ -1,6 +1,6 @@
 {
   "name": "tracklight",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "Local music player with Lidarr",
   "main": "main.js",
   "author": "Tracklight",
@@ -37,10 +37,11 @@
       "main.js",
       "preload.js",
       "app/**",
-      "build/icon.png",
       "package.json",
       "cast.js",
-      "integrations.js"
+      "integrations.js",
+      "build/icon.png",
+      "build/tb-*.png"
     ],
     "directories": {
       "output": "dist"
