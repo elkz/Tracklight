@@ -59,7 +59,7 @@ input,select{font:inherit;color:var(--ink)}
  <nav id="nav" class="box">
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" class="ic"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>Home</span></a>
   <a href="#search" data-nav="search"><svg viewBox="0 0 24 24" class="ic"><circle cx="11" cy="11" r="7" class="s"/><path d="M16.5 16.5L21 21" class="s"/></svg><span>Search</span></a>
-  <a href="#library" data-nav="library" class="navlib"><svg viewBox="0 0 24 24" class="ic"><path d="M4 3v18M9 3v18M14 4l6 16" class="s"/></svg><span>Collection</span></a>
+  <span class="navdl navlib"><a href="#library" data-nav="library" aria-haspopup="true"><svg viewBox="0 0 24 24" class="ic"><path d="M4 3v18M9 3v18M14 4l6 16" class="s"/></svg><span>Collection</span></a><span class="dlm colm" role="menu" aria-label="Collection" id="colmenu"></span></span>
   <span id="navsvc" data-raw></span>
   <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3" class="s"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" class="s"/></svg><span>Settings</span></a>
  </nav>
@@ -306,10 +306,12 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 #navsvc{display:contents}
 .navdl{position:relative;display:block}.navdl>a{display:flex}
 .dlm{display:none;position:absolute;left:100%;top:0;z-index:60;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line2);box-shadow:0 12px 32px rgba(0,0,0,.45);border-radius:var(--rp)}
-.navdl:hover .dlm,.navdl:focus-within .dlm{display:block}
+.navdl:hover .dlm,.navdl:focus-within .dlm{display:block}.navdl.shut .dlm{display:none!important}
 #nav .dlm a{display:flex!important;align-items:center;justify-content:space-between!important;gap:12px;padding:9px 12px!important;font-size:14px!important;color:var(--mut);font-family:var(--font),sans-serif!important;text-transform:none!important;letter-spacing:0!important;width:auto!important;height:auto!important;border-radius:0!important;box-shadow:none!important;background:none}
 #nav .dlm a:hover{color:var(--ink);background:var(--raise)}#nav .dlm a.cur{color:var(--ink)}#nav .dlm small{color:var(--acc);font-size:11px;font-weight:700}
 #nav .dlm a::after{content:none!important}
+#nav .colm small{color:var(--dim);font-weight:600}#nav .colm a.cur small{color:var(--acc)}#nav .colm .cmi{display:flex;align-items:center;gap:10px}#nav .colm .cmi .ic{width:16px;height:16px}
+.navdl:hover>a,.navdl:focus-within>a{color:var(--ink)}
 [data-layout=deck] .dlm,[data-layout=editorial] .dlm,[data-layout=tracklight] .dlm{left:0;top:100%}
 /* Deck: tabs across the top, a big now-playing panel on the left */
 [data-layout=deck] .navlib,[data-layout=editorial] .navlib,[data-layout=tracklight] .navlib{display:flex!important}
@@ -456,6 +458,7 @@ const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 const ICON={
  play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',
  pause:'<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>',
+ disc:'<circle cx="12" cy="12" r="9" class="s"/><circle cx="12" cy="12" r="2.5" class="s"/>',
  heart:'<path d="M12 20s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 5.8-8 11-8 11z" class="s"/>',
  heartf:'<path d="M12 20s-8-5.2-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 5.8-8 11-8 11z" fill="currentColor"/>',
  note:'<path d="M9 18V5l11-2v13" class="s"/><circle cx="6.5" cy="18" r="2.5" class="s"/><circle cx="17.5" cy="16" r="2.5" class="s"/>',
@@ -1233,7 +1236,7 @@ V.lalb=async id=>{if(lNeed())return;setView(lhead('Album','Loading…'),'#1d3b4a
 ACT.lalbmon=async b=>{const on=b.dataset.on!=='1';b.disabled=true;try{await lapi('/album/monitor',{method:'PUT',body:JSON.stringify({albumIds:[+b.dataset.id],monitored:on})});toast(on?'Album monitored':'Stopped monitoring');route()}catch(e){toast(lErr(e),true);b.disabled=false}};
 let LOOKUP=[];ACT.ladd=a=>addArtistDialog(LOOKUP[+a.dataset.i]);
 
-V.library=()=>{const tab=lsGet('tl.libtab','albums');const tabs=['albums','artists','songs','playlists'];let body='';
+V.library=t=>{if(['albums','artists','songs','playlists'].includes(t))lsSet('tl.libtab',t);const tab=lsGet('tl.libtab','albums');renderColMenu();const tabs=['albums','artists','songs','playlists'];let body='';
  if(tab==='albums'){const s=lsGet('tl.albsort','recent');const al=[...L.albums.values()].sort(s==='alpha'?(a,b)=>a.title.localeCompare(b.title):s==='artist'?(a,b)=>a.artist.localeCompare(b.artist)||(a.year||'').localeCompare(b.year||''):(a,b)=>b.mtime-a.mtime);
   if(document.body.dataset.layout==='compact')body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:var(--raise);border:1px solid var(--line2);padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div style="overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:var(--rb)"><table class="atable"><thead><tr><th>Album</th><th>Artist</th><th>Year</th><th>Tracks</th><th>Length</th></tr></thead><tbody>${al.slice(0,1500).map(a=>`<tr data-href="#album-${esc(a.id)}"><td><div class="c"><span>${a.cover?`<img src="${esc(a.cover)}" alt="" loading="lazy">`:''}</span>${esc(a.title)}</div></td><td>${esc(a.artist)}</td><td>${esc(a.year)}</td><td>${a.tracks.length}</td><td>${fmtLong(a.dur)}</td></tr>`).join('')}</tbody></table></div></div>`;
   else body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:var(--raise);border:1px solid var(--line2);padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div class="grid" style="margin-top:12px">${al.slice(0,600).map(a=>albumCard(a)).join('')}</div></div>`}
@@ -1242,7 +1245,15 @@ V.library=()=>{const tab=lsGet('tl.libtab','albums');const tabs=['albums','artis
  else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Favourites</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(plCount(p))}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div>${NATIVE&&NATIVE.integ?`<div class="card" data-act="import"><div class="cv">${I('dl')}</div><div class="cn">Import playlist</div><div class="cs">From Spotify or a CSV file</div></div>`:''}</div></div>`;
  setView(`${banner()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Your collection</h1><p class="note" style="margin:4px 0 0">${L.list.length.toLocaleString()} songs • ${L.albums.size.toLocaleString()} albums • ${[...L.artists.values()].filter(a=>a.albums.length).length.toLocaleString()} artists</p></div><div class="tabs">${tabs.map(t=>`<button class="chip ${t===tab?'on':''}" data-act="libtab" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>${body}`,'#333');
  const sel=$('#albsort');if(sel){sel.value=lsGet('tl.albsort','recent');sel.onchange=()=>{lsSet('tl.albsort',sel.value);V.library()}}};
-ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);V.library()};ACT.newpl=()=>newPlaylist();
+ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);history.replaceState(null,'','#library-'+a.dataset.t);V.library()};
+// Collection's hover menu: jump straight to a tab, with how many of each you have
+function renderColMenu(){const m=$('#colmenu');if(!m)return;const cur=location.hash.startsWith('#library')?lsGet('tl.libtab','albums'):location.hash==='#liked'?'liked':'';
+ const n=x=>x.toLocaleString(),arts=new Set(L.list.map(t=>t.artist)).size,pls=playlists.length,favs=liked.size;
+ const it=(href,id,ic,label,c)=>`<a href="${href}" role="menuitem" class="${cur===id?'cur':''}"><span class="cmi">${I(ic)}${label}</span><small>${n(c)}</small></a>`;
+const html=it('#library-albums','albums','disc','Albums',L.albums.size)+it('#library-artists','artists','person','Artists',arts)+it('#library-songs','songs','note','Songs',L.list.length)+it('#library-playlists','playlists','list','Playlists',pls)+it('#liked','liked','heart','Favourites',favs);if(m.innerHTML!==html)m.innerHTML=html}
+$('.navlib').addEventListener('mouseenter',renderColMenu);$('.navlib>a').addEventListener('focus',renderColMenu);
+// once you pick something, the menu closes until the pointer leaves it
+$('#nav').addEventListener('click',e=>{const d=e.target.closest('.dlm a');if(!d)return;const w=d.closest('.navdl');w.classList.add('shut');document.activeElement?.blur?.();w.addEventListener('mouseleave',()=>w.classList.remove('shut'),{once:true})});ACT.newpl=()=>newPlaylist();
 
 V.album=id=>{const a=L.albums.get(id);if(!a)return notFound();const discs=new Set(a.tracks.map(t=>t.disc)).size>1;
  setView(`<div class="hero">${heroArt(a.cover,'note')}<div><div class="kind">Album</div><h1 class="big">${esc(a.title)}</h1><div class="meta"><b><a href="#artist-${artistIdOf(a.artist)}">${esc(a.artist)}</a></b>${a.year?' • '+esc(a.year):''} • ${songs_(a.tracks.length)}, ${fmtLong(a.dur)}</div></div></div>
