@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+- Collection in the top menu has a hover menu: Albums, Artists, Songs, Playlists and Favourites, each with how many you have and the one you're on marked
+- Collection tabs have their own links (#library-artists and so on), so Back and Forward return to the right tab
+- Hover menus close as soon as you pick something, so they don't cover the page
+
 ## 1.5.0 (security)
 A full security review. Nothing here was known to be exploited; these close every hole found and harden the rest.
 - The app's window is sandboxed and has a strict Content-Security-Policy: only Tracklight's own code can run, so even text that slipped past escaping couldn't execute
