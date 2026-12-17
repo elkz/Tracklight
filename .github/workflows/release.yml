@@ -84,30 +84,27 @@ jobs:
         run: |
           APP=$(ls -d dist/mac*/Tracklight.app | head -1)
           "$APP/Contents/MacOS/Tracklight" --self-test
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          path: |
-            dist/*.dmg
-            dist/*-mac.zip
-            dist/*.blockmap
-            dist/latest-mac.yml
+      # The release goes out without waiting for the Mac (GitHub's Mac machines can sit in a queue for a long time).
+      # The Mac files are added to it here once they are ready.
+      - name: Add the Mac files to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 90); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "$GITHUB_REF_NAME" dist/*.dmg dist/*-mac.zip dist/*.blockmap dist/latest-mac.yml --clobber
 
-  # Publishes as soon as Windows and Linux are built. If GitHub's Mac machines are busy or the
-  # Mac build fails, the release still goes out and the Mac files can be added by re-running it.
+  # Publishes as soon as Windows and Linux are built and checked. The Mac job adds its files when it finishes.
   release:
-    needs: [windows, windows-check, linux, mac]
-    if: ${{ always() && needs.windows.result == 'success' && needs.windows-check.result == 'success' && needs.linux.result == 'success' }}
+    needs: [windows, windows-check, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/download-artifact@v4
         with: { name: windows, path: out }
       - uses: actions/download-artifact@v4
         with: { name: linux, path: out }
-      - uses: actions/download-artifact@v4
-        if: ${{ needs.mac.result == 'success' }}
-        with: { name: mac, path: out }
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -118,5 +115,9 @@ jobs:
           if gh release view "v$V" >/dev/null 2>&1; then
             gh release upload "v$V" out/* --clobber
           else
-            gh release create "v$V" out/* --title "Tracklight $V" --notes "${NOTES:-Tracklight $V}" --verify-tag
+            # Only the newest version may be marked Latest (that is what the app's updater reads),
+            # even if an older version's release finishes later
+            NEWEST=$(git tag -l 'v*' --sort=-v:refname | head -1)
+            if [ "$NEWEST" = "v$V" ]; then LATEST=true; else LATEST=false; fi
+            gh release create "v$V" out/* --title "Tracklight $V" --notes "${NOTES:-Tracklight $V}" --verify-tag --latest=$LATEST
           fi
