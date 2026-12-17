@@ -446,7 +446,7 @@ body.sq[data-layout=deck] #ctl .r1 button,body.sq[data-layout=deck] #ctl .r1 #pp
 <div id="modal"><div class="dlg" id="dlg"></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="dirpick" webkitdirectory multiple hidden>
-<audio id="au" preload="auto"></audio>
+<audio id="au" preload="auto"></audio><audio id="au2" preload="auto"></audio>
 
 <script>/*@@TAGS@@*/</script>
 <script>
@@ -569,7 +569,7 @@ async function scan(quiet){if(scanning)return;scanning=true;const sc=$('#scan');
    const size=e.abs?e.size:f.size,lm=e.abs?e.mtime:f.lastModified;
    const mk=`${e.path}|${size}|${lm}`;let m=await db.get('meta',mk);
    if(!m&&e.abs){let n={};try{n=await NATIVE.meta(e.abs)||{}}catch{}const fb=fromPath(e.path);
-    m={title:n.title||fb.title,artist:n.artist||fb.artist,albumArtist:n.albumArtist||'',album:n.album||fb.album,year:String(n.year||fb.year||'').slice(0,4),track:n.track||fb.track||0,disc:n.disc||1,genre:n.genre||'',duration:n.duration||0,mtime:lm};
+    m={title:n.title||fb.title,artist:n.artist||fb.artist,albumArtist:n.albumArtist||'',album:n.album||fb.album,year:String(n.year||fb.year||'').slice(0,4),track:n.track||fb.track||0,disc:n.disc||1,genre:n.genre||'',duration:n.duration||0,rg:typeof n.rg==='number'?n.rg:null,mtime:lm};
     const ak=albumKeyOf(e.path,m.album);
     if(n.picture&&!coverDone.has(ak)){coverDone.add(ak);const th=await makeThumb(new Blob([n.picture.data],{type:n.picture.format||'image/jpeg'}));if(th)await db.put('covers',ak,th);else coverDone.delete(ak)}
     db.put('meta',mk,m)}
@@ -634,11 +634,21 @@ function watchFolders(){if(!NATIVE||!NATIVE.watchFolders)return;NATIVE.watchFold
 if(NATIVE&&NATIVE.onFoldersChanged)NATIVE.onFoldersChanged(()=>{if(S.watch!==false&&!scanning)scan(true)});
 
 /* ---------- player ---------- */
-const au=$('#au');let VOL=lsGet('tl.vol',.8);au.volume=VOL;
+/* Two audio channels: the one playing (au) and a spare that gets the next song ready,
+   for gapless playback and crossfades. Volume = your volume × the song's level × any fade in progress. */
+const AU=[$('#au'),$('#au2')];let au=AU[0];const spareEl=()=>AU[0]===au?AU[1]:AU[0];
+let VOL=lsGet('tl.vol',.8),FADE=1;const clamp01=v=>Math.max(0,Math.min(1,v));
+// Volume levelling: ReplayGain tags when the song has them, otherwise a loudness measurement Tracklight makes once and remembers
+// Loud songs are turned down to the same reference loudness Spotify uses (-14 LUFS); quiet ones are never pushed past your volume, so nothing distorts
+const LVL=lsGet('tl.lvl',{});const LEVEL_TARGET=-14;
+const levelDb=t=>!t||S.level===false?0:typeof t.rg==='number'?t.rg+4:typeof LVL[t.key]==='number'?LVL[t.key]:0;
+const gainOf=t=>10**(Math.max(-20,Math.min(0,levelDb(t)))/20);
+let GAIN=1;function applyVol(){if(!XF.on)au.volume=clamp01(VOL*GAIN*FADE)}
 // Pause and resume fade over a moment, so the sound doesn't cut or click and the audio device has time to wake up
 let fadeT=null,pausing=false;
-function fade(to,ms,done){clearInterval(fadeT);const from=au.volume,steps=Math.max(1,Math.round(ms/15));let n=0;
- fadeT=setInterval(()=>{n++;au.volume=Math.max(0,Math.min(1,from+(to-from)*n/steps));if(n>=steps){clearInterval(fadeT);fadeT=null;done&&done()}},15)}
+function fade(to,ms,done){clearInterval(fadeT);const from=FADE,steps=Math.max(1,Math.round(ms/15));let n=0;
+ fadeT=setInterval(()=>{n++;FADE=from+(to-from)*n/steps;applyVol();if(n>=steps){clearInterval(fadeT);fadeT=null;done&&done()}},15)}
+au.volume=clamp01(VOL);
 const P={q:[],base:[],i:-1,shuffle:lsGet('tl.shuf',false),repeat:lsGet('tl.rep',0),url:'',ctxName:''};
 const cur=()=>P.q[P.i];
 function shuffleArr(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -655,49 +665,87 @@ function playList(tracks,start=0,name=''){if(!tracks.length)return;P.base=tracks
 /* output: this computer, or a speaker on the network */
 let OUT=null,DEV=[],pickerOpen=false,connecting=null,searching=false;const RS={state:'idle',time:0,duration:0,volume:.5,volT:0,pre:.5};
 const isPlaying=()=>OUT?(RS.state==='playing'||RS.state==='buffering'):!au.paused&&!pausing;
+const XF={on:false};let SP={key:null,ready:false};
 const curTime=()=>OUT?RS.time:au.currentTime;
 const curDur=()=>OUT?(RS.duration||cur()?.duration||0):(au.duration||cur()?.duration||0);
 const ipcMsg=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
 const rc=(p,what)=>p.catch(e=>toast((what?what+': ':'')+ipcMsg(e),true));
 function timeUI(c,d){$('#cur').textContent=fmt(c);$('#dur').textContent=fmt(d);const v=d?Math.min(1000,c/d*1000):0;const s=$('#seek');s.value=v;s.style.setProperty('--p',v/10+'%')}
-function seekTo(t){t=Math.max(0,Math.min(curDur()||0,t));if(OUT){RS.time=t;timeUI(t,curDur());rc(NATIVE.cast.seek(t),'Could not seek')}else au.currentTime=t}
+function seekTo(t){t=Math.max(0,Math.min(curDur()||0,t));if(OUT){RS.time=t;timeUI(t,curDur());rc(NATIVE.cast.seek(t),'Could not seek')}else{endCrossfade();au.currentTime=t;if(t<curDur()-20)dropSpare()}}
 function doPlay(){if(P.restored){P.restored=false;trackStarted(cur())}
  if(OUT){if(RS.state==='stopped'||RS.state==='idle')return load(true);RS.state='playing';updatePP();markPlaying();return rc(NATIVE.cast.play())}
- pausing=false;if(au.paused)au.volume=0;const p=au.play();fade(VOL,150);return p.catch(()=>{au.volume=VOL})}
+ pausing=false;if(au.paused){FADE=0;applyVol()}const p=au.play();fade(1,150);return p.catch(()=>{FADE=1;applyVol()})}
 function doPause(){if(OUT){RS.state='paused';updatePP();markPlaying();return rc(NATIVE.cast.pause())}
- if(au.paused)return;pausing=true;updatePP();markPlaying();fade(0,120,()=>{if(pausing){au.pause();pausing=false}au.volume=VOL;savePlayer()})}
+ if(au.paused)return;endCrossfade();pausing=true;updatePP();markPlaying();fade(0,120,()=>{if(pausing){au.pause();pausing=false}FADE=1;applyVol();savePlayer()})}
 async function artBytes(src){if(!src)return null;try{return new Uint8Array(await (await fetch(src)).arrayBuffer())}catch{return null}}
 async function castTrack(t,start,autoplay){if(!t.abs)throw new Error('this song is not on this computer');RS.time=start||0;RS.duration=t.duration||0;RS.state='buffering';timeUI(RS.time,RS.duration);updatePP();
  await NATIVE.cast.load({abs:t.abs,title:t.title,artist:t.artist,album:t.album_.title,duration:t.duration||0,art:await artBytes(t.album_.cover),start:start||0,autoplay})}
 async function load(autoplay,startAt){const t=cur();if(!t)return;
  if(!t.get&&!t.url){updateNP();return showReconnect()}
+ endCrossfade();dropSpare();
  if(OUT){au.pause();try{await castTrack(t,startAt,autoplay)}catch(e){RS.state='stopped';updatePP();toast(`${OUT?OUT.name:'The speaker'} could not play “${t.title}”: ${ipcMsg(e)}`,true)}}
- else{try{if(t.url){if(P.url)URL.revokeObjectURL(P.url);P.url='';au.src=t.url}else{const f=await trackFile(t);if(P.url)URL.revokeObjectURL(P.url);P.url=URL.createObjectURL(f);au.src=P.url}
+ else{try{await setSrc(au,t);GAIN=gainOf(t);FADE=1;applyVol();
   if(startAt)au.addEventListener('loadedmetadata',()=>{au.currentTime=startAt},{once:true});
   if(autoplay)await au.play().catch(e=>{if(e.name!=='AbortError')toast('Could not play this file: '+e.message,true)})}
  catch(e){toast('Could not open '+t.title+'. Try rescanning your library.',true);return}}
- P.restored=false;savePlayer();
- if(startAt==null){trackStarted(t);plays[t.key]=(plays[t.key]||0)+1;lsSet('tl.plays',plays);
+ songBegan(t,startAt==null)}
+function songBegan(t,isNew){P.restored=false;savePlayer();
+ if(isNew){trackStarted(t);plays[t.key]=(plays[t.key]||0)+1;lsSet('tl.plays',plays);
   recent=[t.album_.id,...recent.filter(x=>x!==t.album_.id)].slice(0,24);lsSet('tl.recent',recent)}
- updateNP();markPlaying();renderQueue();
+ updateNP();markPlaying();renderQueue();if(!OUT)analyseSoon();
  if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album_.title,artwork:t.album_.cover?[{src:t.album_.cover,sizes:'320x320',type:'image/jpeg'}]:[]})}}
-function next(auto){if(!P.q.length)return;if(auto&&P.repeat===2){if(OUT)load(true);else{au.currentTime=0;au.play();trackStarted(cur())}return}
+// each channel owns its file URL, released when it gets a new song
+async function setSrc(el,t){if(el._url){URL.revokeObjectURL(el._url);el._url=''}if(t.url)el.src=t.url;else{el._url=URL.createObjectURL(await trackFile(t));el.src=el._url}}
+/* ---- what plays next, gapless and crossfade ---- */
+function upNext(){if(P.repeat===2)return null;if(P.i<P.q.length-1)return{t:P.q[P.i+1],i:P.i+1};if(P.repeat===1&&!P.shuffle&&P.q.length)return{t:P.q[0],i:0};return null}
+const xfadeSecs=(a,b)=>{const x=+S.xfade||0;if(!x||!a||!b)return 0;if(S.xfadeAlbum!==false&&a.album_===b.album_)return 0;return Math.min(x,(a.duration||au.duration||0)/3,(b.duration||0)/3||x)};
+function dropSpare(){const el=spareEl();if(!XF.on){el.pause();el.removeAttribute('src');try{el.load()}catch{}if(el._url){URL.revokeObjectURL(el._url);el._url=''}}SP={key:null,ready:false}}
+async function prepareSpare(t){SP={key:t.key,ready:false};const el=spareEl(),want=t.key;el.volume=0;el.preload='auto';
+ try{await setSrc(el,t)}catch{SP={key:null,ready:false};return}if(SP.key!==want)return;
+ el.currentTime=0;const ok=()=>{if(SP.key===want)SP.ready=true};if(el.readyState>=3)ok();else el.addEventListener('canplay',ok,{once:true})}
+function switchTo(n,xf){const old=au,oldT=cur(),el=spareEl();P.i=n.i;au=el;SP={key:null,ready:false};
+ if(xf){XF.on=true;XF.from=old;XF.gOut=gainOf(oldT);XF.t0=performance.now();XF.dur=xf*1000;GAIN=gainOf(n.t);el.volume=0}
+ else{GAIN=gainOf(n.t);FADE=1;applyVol();old.pause()}
+ el.play().catch(()=>{});if(!xf){old.removeAttribute('src');try{old.load()}catch{}}
+ songBegan(n.t,true)}
+function endCrossfade(){if(!XF.on)return;XF.on=false;const o=XF.from;XF.from=null;o.pause();o.removeAttribute('src');try{o.load()}catch{}if(o._url){URL.revokeObjectURL(o._url);o._url=''}applyVol()}
+// checked often, so the next song starts on time even while Tracklight is hidden
+setInterval(()=>{if(OUT||!cur())return;
+ if(XF.on){const p=Math.min(1,(performance.now()-XF.t0)/XF.dur);XF.from.volume=clamp01(VOL*XF.gOut*FADE*Math.cos(p*Math.PI/2));au.volume=clamp01(VOL*GAIN*FADE*Math.sin(p*Math.PI/2));if(p>=1)endCrossfade();return}
+ if(au.paused||pausing||seeking)return;const d=au.duration;if(!d||!isFinite(d))return;const left=d-au.currentTime,n=upNext();if(!n)return;
+ if(left<15&&SP.key!==n.t.key)prepareSpare(n.t);
+ if(!SP.ready||SP.key!==n.t.key)return;const xf=xfadeSecs(cur(),n.t);
+ if(xf>0){if(left<=xf)switchTo(n,Math.max(.5,left))}else if(S.gapless!==false&&left<=.05)switchTo(n,0)},20);
+/* ---- loudness: measured once per song in the background, ahead of time ---- */
+let anBusy=false;const anQ=[];
+function analyseSoon(){if(S.level===false||!NATIVE)return;const n=upNext();for(const t of [cur(),n&&n.t])if(t&&typeof t.rg!=='number'&&typeof LVL[t.key]!=='number'&&!anQ.includes(t))anQ.push(t);anRun()}
+async function anRun(){if(anBusy||!anQ.length)return;anBusy=true;const t=anQ.shift();
+ try{const buf=t.url?await (await fetch(t.url)).arrayBuffer():await (await trackFile(t)).arrayBuffer();
+  const ab=await new OfflineAudioContext(1,1,44100).decodeAudioData(buf);const sr=ab.sampleRate,B=Math.floor(sr*.4),ch=[...Array(ab.numberOfChannels)].map((_,c)=>ab.getChannelData(c));const blocks=[];
+  for(let o=0;o+B<=ab.length;o+=B){let e=0;for(const d of ch){let s=0;for(let k=o;k<o+B;k++)s+=d[k]*d[k];e+=s/B}blocks.push(e)}
+  const L=x=>-0.691+10*Math.log10(x||1e-12),abs=blocks.filter(e=>L(e)>-70);
+  if(abs.length){const m1=abs.reduce((a,b)=>a+b,0)/abs.length,rel=abs.filter(e=>L(e)>L(m1)-10),m2=rel.reduce((a,b)=>a+b,0)/rel.length;
+   LVL[t.key]=Math.round((LEVEL_TARGET-L(m2))*10)/10;const ks=Object.keys(LVL);if(ks.length>20000)delete LVL[ks[0]];lsSet('tl.lvl',LVL);
+   if(t===cur()&&!XF.on&&au.currentTime<4){GAIN=gainOf(t);applyVol()}}}
+ catch{}anBusy=false;setTimeout(anRun,300)}
+function next(auto){if(!P.q.length)return;if(!auto)endCrossfade();if(auto&&P.repeat===2){if(OUT)load(true);else{au.currentTime=0;au.play();trackStarted(cur())}return}
  if(P.i<P.q.length-1)P.i++;else if(P.repeat===1){if(P.shuffle)P.q=shuffleArr(P.base);P.i=0}else{if(OUT){RS.state='stopped';RS.time=0;timeUI(0,curDur());updatePP();markPlaying()}else{au.pause();au.currentTime=0}return}load(true)}
 function prev(){if(curTime()>3||P.i<=0){seekTo(0);return}P.i--;load(true)}
 function toggle(){if(!cur()){const l=CTX.length?CTX:L.list;if(l.length)playList(l,0);return}isPlaying()?doPause():doPlay()}
 function playNext(ts){if(!P.q.length){playList(ts,0);return}P.q.splice(P.i+1,0,...ts);renderQueue();toast(ts.length>1?`${songs_(ts.length)} will play next`:'Will play next')}
 function addQueue(ts){if(!P.q.length){playList(ts,0);return}P.q.push(...ts);renderQueue();toast(ts.length>1?`Added ${songs_(ts.length)} to queue`:'Added to queue')}
-au.onended=()=>{if(!OUT)next(true)};
-au.onerror=()=>{if(!OUT&&au.getAttribute('src'))toast('Could not play this file. It may have moved or the share may be offline. Try Rescan in Settings.',true)};
-au.onplay=au.onpause=()=>{updatePP();markPlaying()};
-au.ontimeupdate=()=>{if(Date.now()-saveT>5000){saveT=Date.now();savePlayer()}if(seeking||OUT)return;timeUI(au.currentTime,au.duration||cur()?.duration||0)};
+for(const el of AU){
+ el.onended=()=>{if(el!==au||OUT)return;const n=upNext();if(n&&SP.ready&&SP.key===n.t.key)switchTo(n,0);else next(true)};
+ el.onerror=()=>{if(el!==au)return;if(!OUT&&el.getAttribute('src'))toast('Could not play this file. It may have moved or the share may be offline. Try Rescan in Settings.',true)};
+ el.onplay=el.onpause=()=>{if(el===au){updatePP();markPlaying()}};
+ el.ontimeupdate=()=>{if(el!==au)return;if(Date.now()-saveT>5000){saveT=Date.now();savePlayer()}if(seeking||OUT)return;timeUI(au.currentTime,au.duration||cur()?.duration||0)}}
 let seeking=false;const sk=$('#seek');
 sk.oninput=()=>{seeking=true;sk.style.setProperty('--p',sk.value/10+'%');$('#cur').textContent=fmt(sk.value/1000*curDur())};
 sk.onchange=()=>{const d=curDur();if(d)seekTo(sk.value/1000*d);seeking=false};
 const vol=$('#vol');const setVolUI=()=>{const v=OUT?RS.volume:(au.muted?0:VOL);vol.value=v*100;vol.style.setProperty('--p',v*100+'%');$('#mute').innerHTML=I(v===0?'mute':'vol')};
 let volT;const sendVol=()=>{RS.volT=Date.now();clearTimeout(volT);volT=setTimeout(()=>rc(NATIVE.cast.volume(RS.volume),'Could not change the volume'),120)};
-vol.oninput=()=>{if(OUT){RS.volume=vol.value/100;setVolUI();sendVol();return}VOL=vol.value/100;if(!fadeT)au.volume=VOL;au.muted=false;lsSet('tl.vol',VOL);setVolUI()};
-$('#mute').onclick=()=>{if(OUT){if(RS.volume>0){RS.pre=RS.volume;RS.volume=0}else RS.volume=RS.pre||.5;setVolUI();sendVol();return}au.muted=!au.muted;setVolUI()};
+vol.oninput=()=>{if(OUT){RS.volume=vol.value/100;setVolUI();sendVol();return}VOL=vol.value/100;applyVol();AU.forEach(x=>x.muted=false);lsSet('tl.vol',VOL);setVolUI()};
+$('#mute').onclick=()=>{if(OUT){if(RS.volume>0){RS.pre=RS.volume;RS.volume=0}else RS.volume=RS.pre||.5;setVolUI();sendVol();return}const m=!au.muted;AU.forEach(x=>x.muted=m);setVolUI()};
 $('#pp').onclick=toggle;$('#next').onclick=()=>next();$('#prev').onclick=prev;
 $('#shuf').onclick=()=>{P.shuffle=!P.shuffle;lsSet('tl.shuf',P.shuffle);const c=cur();
  if(c){if(P.shuffle){P.q=[c,...shuffleArr(P.q.filter((_,i)=>i!==P.i))];P.i=0}else{const i=P.base.indexOf(c);if(i>=0){P.q=P.base.slice();P.i=i}}}updateModes();renderQueue()};
@@ -815,6 +863,16 @@ function applySkin(sk){sk=sk||skinById(S.skin||'tracklight');const c={...SKINS.c
  if(NATIVE&&NATIVE.titleBar)NATIVE.titleBar(c.bg,c.mut).catch(()=>{});}
 function useSkin(id){S.skin=id;saveS();applySkin();if(location.hash.startsWith('#settings'))V.settings()}
 const skinCard=(id,sk,on)=>`<button class="skin ${on?'on':''}" data-act="skinuse" data-id="${esc(id)}"><span class="sw2">${['bg','card','acc','ink'].map(k=>`<i style="background:${esc((sk.colors||{})[k]||'#000')}"></i>`).join('')}</span><b>${esc(sk.name)}</b><small>${esc(LAYOUTS[sk.layout]||'Classic')} layout${SKINS[id]?'':' • yours'}</small></button>`;
+// Playback: crossfade, gapless and volume levelling
+function playbackPanel(){const x=+S.xfade||0,n=Object.keys(LVL).length;return`<div class="panel"><h3>Playback</h3>
+ <div class="field" style="max-width:520px"><label for="xfade">Crossfade between songs: <b id="xfv">${x?x+' seconds':'off'}</b></label><input type="range" id="xfade" min="0" max="12" step="1" value="${x}" aria-describedby="xfn"></div>
+ <p class="note" id="xfn" style="margin:-6px 0 12px">Each song fades into the next. Drag to 0 to turn it off.</p>
+ <label class="chk"><input type="checkbox" id="xfalb" ${S.xfadeAlbum!==false?'checked':''}> Don't crossfade songs from the same album (live albums and DJ mixes play straight through)</label>
+ <label class="chk"><input type="checkbox" id="gapless" ${S.gapless!==false?'checked':''}> Gapless: start the next song the moment the last one ends</label>
+ <label class="chk"><input type="checkbox" id="level" ${S.level!==false?'checked':''}> Volume levelling: play every song at a similar loudness</label>
+ <p class="note" style="margin:8px 0 0">Levelling uses ReplayGain tags when a song has them. Otherwise Tracklight measures the song once, the first time it plays, and remembers it${n?` (${n.toLocaleString()} measured so far)`:''}. None of this changes your files. Speakers on your network play songs as they are.</p></div>`}
+document.addEventListener('input',e=>{if(e.target.id!=='xfade')return;S.xfade=+e.target.value;$('#xfv').textContent=S.xfade?S.xfade+' seconds':'off';saveS()});
+document.addEventListener('change',e=>{const k={xfalb:'xfadeAlbum',gapless:'gapless',level:'level'}[e.target.id];if(!k)return;S[k]=e.target.checked;saveS();if(k==='level'){GAIN=gainOf(cur());applyVol();if(S.level)analyseSoon()}});
 // Window and tray: where Tracklight goes when you minimise or close it
 const trayCfg=()=>({min:S.trayMin!==false,close:!!S.trayClose});
 function trayPanel(){const c=trayCfg();return`<div class="panel"><h3>Window and tray</h3>
@@ -934,7 +992,7 @@ async function selectDevice(id){if(connecting)return;if(id==='rescan')return sea
  if(id==='local'){if(!OUT)return closePicker();OUT=null;rc(NATIVE.cast.stop());RS.state='idle';connUI();setVolUI();closePicker();if(has)await load(was,pos);toast('Playing on this computer');return}
  const d=DEV.find(x=>x.id===id);if(!d||(OUT&&OUT.id===id))return closePicker();
  connecting=id;renderPicker();
- try{const r=await NATIVE.cast.select(id);au.pause();OUT=d;RS.volume=typeof r.volume==='number'?r.volume:.5;RS.state='idle';RS.volT=0;connUI();setVolUI();connecting=null;closePicker();toast(`Connected to ${d.name}`);if(has)await load(was,pos);else{updatePP();markPlaying()}}
+ try{const r=await NATIVE.cast.select(id);endCrossfade();dropSpare();au.pause();OUT=d;RS.volume=typeof r.volume==='number'?r.volume:.5;RS.state='idle';RS.volT=0;connUI();setVolUI();connecting=null;closePicker();toast(`Connected to ${d.name}`);if(has)await load(was,pos);else{updatePP();markPlaying()}}
  catch(e){connecting=null;renderPicker();toast(`Could not connect to ${d.name}: ${ipcMsg(e)}`,true)}}
 if(NATIVE&&NATIVE.cast){$('#cbtn').hidden=false;
  $('#cbtn').onclick=e=>{e.stopPropagation();pickerOpen?closePicker():openPicker()};
@@ -1435,10 +1493,13 @@ V.playlist=id=>{const p=playlists.find(x=>x.id===id);if(!p)return notFound();con
 ACT.plmenu=(b)=>{const r=b.getBoundingClientRect();plMenu({clientX:r.left,clientY:r.bottom+4},b.dataset.id)};
 
 V.settings=sec=>{setView(`<div class="pad" style="padding-top:8px"><div class="sethead"><h1 style="font-size:32px;margin:8px 0 0">Settings</h1><label class="setq">${I('search')}<input id="setq" type="search" placeholder="Find a setting" aria-label="Find a setting" autocomplete="off"></label></div></div>
-<div class="setwrap"><nav class="setnav" aria-label="Settings sections"><button class="setl" data-sec="appearance">${I('palette')}<span>Appearance</span></button><button class="setl" data-sec="library">${I('folder')}<span>Library</span></button><button class="setl" data-sec="downloads">${I('dl')}<span>Downloads</span></button><button class="setl" data-sec="accounts">${I('link')}<span>Accounts</span></button><button class="setl" data-sec="you">${I('person')}<span>You and Recap</span></button><button class="setl" data-sec="about">${I('info')}<span>About and updates</span></button></nav><div class="setbody">
+<div class="setwrap"><nav class="setnav" aria-label="Settings sections"><button class="setl" data-sec="appearance">${I('palette')}<span>Appearance</span></button><button class="setl" data-sec="playback">${I('play')}<span>Playback</span></button><button class="setl" data-sec="library">${I('folder')}<span>Library</span></button><button class="setl" data-sec="downloads">${I('dl')}<span>Downloads</span></button><button class="setl" data-sec="accounts">${I('link')}<span>Accounts</span></button><button class="setl" data-sec="you">${I('person')}<span>You and Recap</span></button><button class="setl" data-sec="about">${I('info')}<span>About and updates</span></button></nav><div class="setbody">
  <section class="sset" data-sec="appearance" aria-label="Appearance">
  ${appearancePanel()}
  ${NATIVE&&NATIVE.trayConfig?trayPanel():''}
+ </section>
+ <section class="sset" data-sec="playback" aria-label="Playback">
+ ${playbackPanel()}
  </section>
  <section class="sset" data-sec="library" aria-label="Library">
  <div class="panel"><h3>Music folders</h3>

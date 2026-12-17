@@ -232,6 +232,7 @@ ipcMain.handle('meta', async (_e, abs) => {
     title: c.title || '', artist: c.artist || '', albumArtist: c.albumartist || '', album: c.album || '',
     year: c.year || '', track: (c.track && c.track.no) || 0, disc: (c.disk && c.disk.no) || 1,
     genre: (c.genre && c.genre[0]) || '', duration: m.format.duration || 0,
+    rg: c.replaygain_track_gain && typeof c.replaygain_track_gain.dB === 'number' ? c.replaygain_track_gain.dB : null,
     picture: pic ? { format: pic.format, data: new Uint8Array(pic.data) } : null
   };
 });
