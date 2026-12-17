@@ -380,7 +380,7 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 [data-layout=assistant] #nav a[data-nav=settings]{margin-top:auto}
 [data-layout=assistant] #nav .navdl{display:block}[data-layout=assistant] #nav .navdl>a{display:flex}
 [data-layout=assistant] #main{grid-column:2;grid-row:1;border-radius:0;background:var(--bg)}[data-layout=assistant] #qp{grid-column:3;grid-row:1}
-[data-layout=assistant] #bar{grid-column:1/-1;grid-row:2;height:84px;background:var(--card);border-top:1px solid var(--line);padding:0 20px}
+[data-layout=assistant] #bar{grid-column:1/-1;grid-row:2;height:84px;background:linear-gradient(90deg,color-mix(in srgb,var(--barc,var(--card)) 70%,var(--card)) 0%,color-mix(in srgb,var(--barc,var(--card)) 30%,var(--card)) 45%,var(--card) 100%);border-top:1px solid var(--line);padding:0 20px}
 [data-layout=assistant] .card{background:var(--card);border-radius:var(--rp)}
 /* Compact: icon rail, dense lists */
 [data-layout=compact] #app{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 72px;gap:0;padding:0}
@@ -800,7 +800,12 @@ $('#qbtn').onclick=()=>sidePanel('queue');$('#lybtn').onclick=()=>sidePanel('lyr
 function updateModes(){$('#shuf').classList.toggle('on',P.shuffle);$('#rep').classList.toggle('on',P.repeat>0);$('#rep').classList.toggle('one',P.repeat===2);$('#rep').title=['Repeat','Repeat all','Repeat one'][P.repeat]}
 function updatePP(){presence();npSend();const p=isPlaying();$('#pp').innerHTML=I(p?'pause':'play');$('#pp').title=p?'Pause':'Play';$$('.bigplay[data-ctx]').forEach(b=>{b.innerHTML=I(p&&P.ctxName===b.dataset.ctx?'pause':'play')})}
 const coverEl=(src,icon='note')=>src?`<img src="${esc(src)}" alt="" loading="lazy">`:I(icon);
-function updateNP(){const t=cur();if(!t){$('#np').innerHTML='';return}const l=liked.has(t.key);
+/* Lagoon: the bottom bar takes a gradient from the album cover's colour, like Music Assistant */
+let tintFor=null;function barTint(url){if(url===tintFor)return;tintFor=url;const R=document.documentElement;if(!url){R.style.removeProperty('--barc');return}
+ const im=new Image();im.onload=()=>{if(tintFor!==url)return;try{const c=document.createElement('canvas');c.width=c.height=24;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,24,24);const d=x.getImageData(0,0,24,24).data;
+  let r=0,g=0,b=0,w=0;for(let i=0;i<d.length;i+=4){const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);const k=1+((mx-mn)/255)*6*(mx>40&&mx<245?1:.1);r+=d[i]*k;g+=d[i+1]*k;b+=d[i+2]*k;w+=k}
+  r/=w;g/=w;b/=w;const m=Math.max(r,g,b),f=m>150?150/m:1;R.style.setProperty('--barc',`rgb(${Math.round(r*f)},${Math.round(g*f)},${Math.round(b*f)})`)}catch{R.style.removeProperty('--barc')}};im.src=url}
+function updateNP(){const t=cur();if(!t){$('#np').innerHTML='';barTint(null);return}const l=liked.has(t.key);barTint(t.album_.cover||null);
  $('#np').innerHTML=`<a class="th" href="#album-${t.album_.id}">${coverEl(t.album_.cover)}</a><div style="min-width:0"><div class="t"><a href="#album-${t.album_.id}">${esc(t.title)}</a></div><div class="a"><a href="#artist-${artistIdOf(t.artist)}">${esc(t.artist)}</a></div></div><button class="lk ${l?'on':''}" data-like="${t.i}" aria-label="Like">${I(l?'heartf':'heart')}</button>`;
  document.title=`${t.title} • ${t.artist}`}
 $('#np').onclick=e=>{const b=e.target.closest('[data-like]');if(b)toggleLike(L.list[b.dataset.like])};

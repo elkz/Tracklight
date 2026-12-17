@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.1
+- Lagoon skin: the bottom bar now has a gradient in the colour of the album cover that's playing, like Music Assistant
+
 ## 1.8.0
 - Tag editor: right-click a song or album and choose Edit tags. Change the title, artist, album, album artist, year, genre, track and disc numbers for one song or a whole album at once, and set the cover (from a file or found online). Undo straight after saving
 - Find tags online: Tracklight looks the album up on MusicBrainz, shows the matching releases, fills in every song's details and fetches the cover. Changes are highlighted so you can check them before saving
