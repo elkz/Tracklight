@@ -60,6 +60,11 @@ input,select{font:inherit;color:var(--ink)}
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24" class="ic"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>Home</span></a>
   <a href="#search" data-nav="search"><svg viewBox="0 0 24 24" class="ic"><circle cx="11" cy="11" r="7" class="s"/><path d="M16.5 16.5L21 21" class="s"/></svg><span>Search</span></a>
   <span class="navdl navlib"><a href="#library" data-nav="library" aria-haspopup="true"><svg viewBox="0 0 24 24" class="ic"><path d="M4 3v18M9 3v18M14 4l6 16" class="s"/></svg><span>Collection</span></a><span class="dlm colm" role="menu" aria-label="Collection" id="colmenu"></span></span>
+  <a href="#library-artists" class="navma" data-nav="library" data-libtab="artists"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="8" r="4" class="s"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" class="s"/></svg><span>Artists</span></a>
+  <a href="#library-albums" class="navma" data-nav="library" data-libtab="albums"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="9" class="s"/><circle cx="12" cy="12" r="2.5" class="s"/></svg><span>Albums</span></a>
+  <a href="#library-songs" class="navma" data-nav="library" data-libtab="songs"><svg viewBox="0 0 24 24" class="ic"><path d="M9 18V5l11-2v13" class="s"/><circle cx="6.5" cy="18" r="2.5" class="s"/><circle cx="17.5" cy="16" r="2.5" class="s"/></svg><span>Tracks</span></a>
+  <a href="#library-playlists" class="navma" data-nav="library" data-libtab="playlists"><svg viewBox="0 0 24 24" class="ic"><path d="M3 6h13M3 11h13M3 16h8M16 15v6l5-3z" class="s"/></svg><span>Playlists</span></a>
+  <a href="#liked" class="navma" data-nav="liked"><svg viewBox="0 0 24 24" class="ic"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" class="s"/></svg><span>Favourites</span></a>
   <span id="navsvc" data-raw></span>
   <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" class="ic"><circle cx="12" cy="12" r="3" class="s"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" class="s"/></svg><span>Settings</span></a>
  </nav>
@@ -297,7 +302,7 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 <div id="picker" role="dialog" aria-label="Connect to a device"></div>
 <div id="castline"></div><button id="dlbar" type="button" aria-live="polite"></button>
 <style>
-.navlib{display:none!important}
+.navlib{display:none!important}.navma{display:none!important}
 .ed{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;padding:8px 32px 8px}.edk{margin:0 0 10px;font-weight:700;color:var(--acc)}
 .edh{margin:0;font-family:var(--head),var(--font),sans-serif;font-weight:var(--headw);font-size:clamp(40px,5.6vw,76px);line-height:.95;letter-spacing:-.035em}
 .eds{margin:18px 0 24px;font-size:18px;color:var(--mut);max-width:540px;line-height:1.5}
@@ -362,6 +367,19 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 [data-layout=tracklight] #np>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 [data-layout=tracklight] #ctl .r2{grid-area:sk}
 [data-layout=tracklight] #rt{grid-area:rt}
+/* Lagoon: a navigation column listing your library, player bar along the bottom (in the style of Music Assistant) */
+[data-layout=assistant] #app{grid-template-columns:232px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 84px;gap:0;padding:0}
+[data-layout=assistant] #side{grid-column:1;grid-row:1;background:var(--card);border-right:1px solid var(--line);padding:10px 10px 0;overflow:auto}
+[data-layout=assistant] #lib,[data-layout=assistant] .navlib{display:none!important}[data-layout=assistant] .navma{display:flex!important}
+[data-layout=assistant] #nav{background:none;padding:0;display:flex;flex-direction:column;gap:2px}
+[data-layout=assistant] #nav a{gap:16px;padding:10px 14px;font-size:14px;font-weight:500;border-radius:var(--rp);color:var(--mut)}
+[data-layout=assistant] #nav a:hover{color:var(--ink);background:var(--raise)}
+[data-layout=assistant] #nav a.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+[data-layout=assistant] #nav a[data-nav=settings]{margin-top:auto}
+[data-layout=assistant] #nav .navdl{display:block}[data-layout=assistant] #nav .navdl>a{display:flex}
+[data-layout=assistant] #main{grid-column:2;grid-row:1;border-radius:0;background:var(--bg)}[data-layout=assistant] #qp{grid-column:3;grid-row:1}
+[data-layout=assistant] #bar{grid-column:1/-1;grid-row:2;height:84px;background:var(--card);border-top:1px solid var(--line);padding:0 20px}
+[data-layout=assistant] .card{background:var(--card);border-radius:var(--rp)}
 /* Compact: icon rail, dense lists */
 [data-layout=compact] #app{grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) 72px;gap:0;padding:0}
 [data-layout=compact] #side{grid-column:1;grid-row:1/3}
@@ -830,14 +848,15 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)dlPoll()})
 
 /* ---------- skins and themes ---------- */
 const ACT={};
-const LAYOUTS={tracklight:'Tracklight',classic:'Classic',deck:'Deck',editorial:'Editorial',compact:'Compact'};
-const FONTS=['Figtree','Inter','Manrope','DM Sans','IBM Plex Sans','Archivo','Barlow','Barlow Condensed','Space Grotesk','Playfair Display','JetBrains Mono','System'];
+const LAYOUTS={tracklight:'Tracklight',classic:'Classic',assistant:'Lagoon',deck:'Deck',editorial:'Editorial',compact:'Compact'};
+const FONTS=['Figtree','Inter','Roboto','Manrope','DM Sans','IBM Plex Sans','Archivo','Barlow','Barlow Condensed','Space Grotesk','Playfair Display','JetBrains Mono','System'];
 const fontName=f=>f==='System'?"Your system's font":f;
 const fontCss=f=>f==='System'?'system-ui,-apple-system,"Segoe UI"':`'${f}'`;
 const TOK=['bg','panel','card','raise','line','line2','ink','mut','acc','onacc'];
 const TOKN={bg:'Background',panel:'Panels',card:'Cards and bars',raise:'Buttons and hovers',line:'Dividers',line2:'Borders',ink:'Text',mut:'Quiet text',acc:'Accent',onacc:'Text on accent'};
 const SKINS={
  tracklight:{name:'Tracklight',layout:'tracklight',font:'Figtree',head:'Space Grotesk',headw:700,caps:false,corners:'square',colors:{bg:'#101012',panel:'#101012',card:'#17171a',raise:'#24242a',line:'#222227',line2:'#35353c',ink:'#f4f2f0',mut:'#a3a1a6',acc:'#f03a4c',onacc:'#101012'}},
+ lagoon:{name:'Lagoon',layout:'assistant',font:'Roboto',head:'Roboto',headw:700,caps:false,corners:'material',colors:{bg:'#181818',panel:'#181818',card:'#232323',raise:'#2d2d2d',line:'#2d2d2d',line2:'#3d3d3d',ink:'#ffffff',mut:'#b0b0b0',acc:'#03a9f4',onacc:'#001018'}},
  classic:{name:'Classic',layout:'classic',font:'Figtree',head:'Figtree',headw:900,caps:false,corners:'round',colors:{bg:'#000000',panel:'#121212',card:'#181818',raise:'#282828',line:'#2a2a2a',line2:'#3e3e3e',ink:'#ffffff',mut:'#b3b3b3',acc:'#f03a4c',onacc:'#000000'}},
  deck:{name:'Deck',layout:'deck',font:'Barlow',head:'Barlow Condensed',headw:800,caps:true,corners:'square',colors:{bg:'#14110e',panel:'#14110e',card:'#1b1712',raise:'#26201a',line:'#2b241d',line2:'#3a3128',ink:'#efe6da',mut:'#a89a89',acc:'#f03a4c',onacc:'#14110e'}},
  editorial:{name:'Editorial',layout:'editorial',font:'Archivo',head:'Archivo',headw:900,caps:false,corners:'pill',light:true,colors:{bg:'#fbfbfa',panel:'#fbfbfa',card:'#f1f0ed',raise:'#e7e5e0',line:'#e2e0db',line2:'#c9c6bf',ink:'#141414',mut:'#5e5e5e',acc:'#d8263a',onacc:'#ffffff'}},
@@ -845,7 +864,7 @@ const SKINS={
 let customSkins=lsGet('tl.skins',[]);const saveSkins=()=>lsSet('tl.skins',customSkins);
 for(const [k,v] of Object.entries(SKINS))v.id=k;
 const skinById=id=>SKINS[id]||customSkins.find(x=>x.id===id)||SKINS.tracklight;
-const RADII={square:['0px','0px','0px','0px'],soft:['8px','10px','4px','10px'],round:['8px','50%','0px','8px'],pill:['999px','50%','0px','14px']};
+const RADII={square:['0px','0px','0px','0px'],material:['10px','50%','6px','10px'],soft:['8px','10px','4px','10px'],round:['8px','50%','0px','8px'],pill:['999px','50%','0px','14px']};
 const hexMix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));const x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 // what you've changed on a skin without editing it: button shape and fonts, kept per skin
 const skinPrefs=id=>((S.skinPrefs||{})[id])||{};
@@ -885,7 +904,7 @@ function appearancePanel(){const cur=S.skin||'tracklight';return`<div class="pan
  <div class="skins">${Object.entries(SKINS).map(([id,sk])=>skinCard(id,sk,cur===id)).join('')}${customSkins.map(sk=>skinCard(sk.id,sk,cur===sk.id)).join('')}</div>
  <h4 class="subh">Adjust ${esc(skinById(cur).name)}</h4><p class="note" style="margin:0 0 12px">These apply to this skin only. Each skin remembers its own.</p>
  <div class="tedit" style="margin-bottom:18px">${(()=>{const pf=skinPrefs(cur),sk=skinById(cur),fo=(id,v,own)=>`<select id="${id}" data-pref><option value="">Skin's own (${esc(fontName(own))})</option>${FONTS.map(f=>`<option value="${esc(f)}" ${f===v?'selected':''}>${esc(fontName(f))}</option>`).join('')}</select>`;
-  return`<label>Button shape<select id="bshape" data-pref><option value="">Skin's own (${esc({square:'square',soft:'soft',round:'round',pill:'pill'}[sk.corners]||'round')})</option><option value="squircle" ${pf.shape==='squircle'?'selected':''}>Squircle (rounded squares)</option></select></label>
+  return`<label>Button shape<select id="bshape" data-pref><option value="">Skin's own (${esc({square:'square',soft:'soft',material:'rounded',round:'round',pill:'pill'}[sk.corners]||'round')})</option><option value="squircle" ${pf.shape==='squircle'?'selected':''}>Squircle (rounded squares)</option></select></label>
   <label>Text font${fo('bfont',pf.font,sk.font||'Figtree')}</label><label>Heading font${fo('bhead',pf.head,sk.head||sk.font||'Figtree')}</label>`})()}</div>
  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" data-act="skinnew">${I('plus')} Make a skin</button>${SKINS[cur]?'':`<button class="btn" data-act="skinedit">Edit this skin</button>`}<button class="btn" data-act="skinimport">${I('dl')} Import a skin</button></div></div>`}
 ACT.skinuse=b=>useSkin(b.dataset.id);
@@ -910,7 +929,7 @@ function skinEditor(sk,isNew){const was=S.skin||'tracklight';const opt=(arr,v)=>
  <div class="tedit" style="margin-bottom:14px"><label>Layout<select id="skl">${Object.entries(LAYOUTS).map(([k,n])=>`<option value="${k}" ${k===sk.layout?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>Text font<select id="skfo">${opt(FONTS,sk.font)}</select></label><label>Heading font<select id="skh">${opt(FONTS,sk.head)}</select></label>
   <label>Heading weight<select id="skw">${[500,600,700,800,900].map(w=>`<option ${w===+sk.headw?'selected':''}>${w}</option>`).join('')}</select></label>
-  <label>Corners<select id="skr">${[['square','Square'],['soft','Soft'],['round','Round buttons'],['pill','Pill buttons']].map(([k,n])=>`<option value="${k}" ${k===sk.corners?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Corners<select id="skr">${[['square','Square'],['soft','Soft'],['material','Rounded'],['round','Round buttons'],['pill','Pill buttons']].map(([k,n])=>`<option value="${k}" ${k===sk.corners?'selected':''}>${n}</option>`).join('')}</select></label>
   <label style="align-self:end;grid-auto-flow:column;justify-content:start;align-items:center;gap:8px"><input type="checkbox" id="skc2" ${sk.caps?'checked':''}> Capital headings</label></div>
  <div class="tedit">${TOK.map(k=>`<label>${TOKN[k]}<input type="color" data-tok="${k}" value="${esc(sk.colors[k])}"></label>`).join('')}</div>
  <details style="margin-top:14px"><summary class="note" style="cursor:pointer">Custom CSS (advanced)</summary><p class="note">Added after the skin. Every colour is a variable you can use, such as var(--acc) and var(--panel).</p><textarea id="skcss" spellcheck="false">${esc(sk.css||'')}</textarea></details>
@@ -931,7 +950,7 @@ function renderNav(){const ks=activeSvcs(),cur=curSvc();
  // one Downloads item; with both services on, hovering it offers the choice
  $('#navsvc').innerHTML=`<span class="navdl"><a href="#lidarr" data-nav="svc" data-svc="${ks.includes(cur)?cur:ks[0]}" ${ks.length>1?'aria-haspopup="true"':''}>${ic}<span>Downloads</span></a>${ks.length>1?`<span class="dlm" role="menu">${ks.map(k=>`<a href="#lidarr" role="menuitem" data-svc="${k}" class="${k===cur?'cur':''}">${esc(SVCN[k])}${k===cur?'<small>In use</small>':''}</a>`).join('')}</span>`:''}</span>`;markNav()}
 function markNav(){const v=(location.hash.slice(1)||'home').split('-')[0];const dl=/^l(idarr|wanted|queue|cal|artist|alb|new)$/.test(v);
- $$('#nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav==='svc'?dl:a.dataset.nav===v))}
+ const lt=lsGet('tl.libtab','albums');$$('#nav a[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav==='svc'?dl:a.dataset.libtab?v==='library'&&a.dataset.libtab===lt:a.dataset.nav===v))}
 $('#nav').addEventListener('click',e=>{const a=e.target.closest('[data-svc]');if(!a)return;const k=a.dataset.svc;if(k!==SVC){setSvc(k);renderNav();if(location.hash==='#lidarr'){e.preventDefault();route()}}document.activeElement?.blur?.()});
 // SoulSync speaks Lidarr's language, so the same screens serve both: name the one in use
 const swapName=root=>{if(curSvc()!=='soulsync')return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(n.nodeValue.includes('Lidarr')&&!n.parentElement.closest('[data-raw]'))n.nodeValue=n.nodeValue.replace(/Lidarr/g,'SoulSync')}
@@ -1243,7 +1262,7 @@ V.home=()=>{const h=new Date().getHours();const greet=(h<5?'Good night':h<12?'Go
  const topArtists=[...L.artists.values()].filter(a=>a.albums.length).map(a=>({a,n:a.tracks.reduce((s,t)=>s+(plays[t.key]||0),0)})).sort((x,y)=>y.n-x.n||x.a.name.localeCompare(y.a.name)).slice(0,12).map(x=>x.a);
  const lay=document.body.dataset.layout;const stats=`${L.albums.size.toLocaleString()} albums · ${L.list.length.toLocaleString()} songs${L.roots.some(r=>r.size)?' · '+gb(L.roots.reduce((a,r)=>a+(r.size||0),0)):''}`;
  if(lay==='compact'){lsSet('tl.libtab','albums');return V.library()}
- if(lay==='deck'||lay==='tracklight'){setView(`${banner()}${wrapCard()}<div class="pad" style="padding-top:8px"><div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h1 class="big" style="font-size:46px;margin:8px 0 0">${lay==='deck'?greet.replace(/^Good /,''):greet}</h1><span class="note">${stats}</span></div></div>
+ if(lay==='deck'||lay==='tracklight'||lay==='assistant'){setView(`${banner()}${wrapCard()}<div class="pad" style="padding-top:8px"><div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h1 class="big" style="font-size:46px;margin:8px 0 0">${lay==='deck'?greet.replace(/^Good /,''):greet}</h1><span class="note">${stats}</span></div></div>
   ${section('New on the shelf',`<div class="grid">${added.slice(0,10).map(a=>albumCard(a)).join('')}</div>`,'#library')}${rec.length?section('Jump back in',`<div class="row">${rec.slice(0,12).map(a=>albumCard(a)).join('')}</div>`):''}${section('Your artists',`<div class="row">${topArtists.map(artistCard).join('')}</div>`)}<div id="hl"></div>`,lay==='deck'?'#1b1712':'#1c1c21');if(dlOn())homeLidarr();return}
  if(lay==='editorial'){const wk=Date.now()-7*864e5,newA=added.filter(a=>a.mtime>wk),n=newA.length,W=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'];
   const day=new Date().toLocaleDateString(undefined,{weekday:'long'})+(h<12?' morning':h<18?' afternoon':' evening');const top=added[0];
@@ -1365,7 +1384,7 @@ V.lalb=async id=>{if(lNeed())return;setView(lhead('Album','Loading…'),'#1d3b4a
 ACT.lalbmon=async b=>{const on=b.dataset.on!=='1';b.disabled=true;try{await lapi('/album/monitor',{method:'PUT',body:JSON.stringify({albumIds:[+b.dataset.id],monitored:on})});toast(on?'Album monitored':'Stopped monitoring');route()}catch(e){toast(lErr(e),true);b.disabled=false}};
 let LOOKUP=[];ACT.ladd=a=>addArtistDialog(LOOKUP[+a.dataset.i]);
 
-V.library=t=>{if(['albums','artists','songs','playlists'].includes(t))lsSet('tl.libtab',t);const tab=lsGet('tl.libtab','albums');renderColMenu();const tabs=['albums','artists','songs','playlists'];let body='';
+V.library=t=>{if(['albums','artists','songs','playlists'].includes(t)){lsSet('tl.libtab',t);markNav()}const tab=lsGet('tl.libtab','albums');renderColMenu();const tabs=['albums','artists','songs','playlists'];let body='';
  if(tab==='albums'){const s=lsGet('tl.albsort','recent');const al=[...L.albums.values()].sort(s==='alpha'?(a,b)=>a.title.localeCompare(b.title):s==='artist'?(a,b)=>a.artist.localeCompare(b.artist)||(a.year||'').localeCompare(b.year||''):(a,b)=>b.mtime-a.mtime);
   if(document.body.dataset.layout==='compact')body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:var(--raise);border:1px solid var(--line2);padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div style="overflow-x:auto;margin-top:12px;border:1px solid var(--line);border-radius:var(--rb)"><table class="atable"><thead><tr><th>Album</th><th>Artist</th><th>Year</th><th>Tracks</th><th>Length</th></tr></thead><tbody>${al.slice(0,1500).map(a=>`<tr data-href="#album-${esc(a.id)}"><td><div class="c"><span>${a.cover?`<img src="${esc(a.cover)}" alt="" loading="lazy">`:''}</span>${esc(a.title)}</div></td><td>${esc(a.artist)}</td><td>${esc(a.year)}</td><td>${a.tracks.length}</td><td>${fmtLong(a.dur)}</td></tr>`).join('')}</tbody></table></div></div>`;
   else body=`<div class="pad" style="margin-top:12px"><label class="note">Sort by <select id="albsort" style="background:var(--raise);border:1px solid var(--line2);padding:6px 8px;margin-left:6px"><option value="recent">Recently added</option><option value="alpha">Title</option><option value="artist">Artist</option></select></label><div class="grid" style="margin-top:12px">${al.slice(0,600).map(a=>albumCard(a)).join('')}</div></div>`}
@@ -1374,7 +1393,7 @@ V.library=t=>{if(['albums','artists','songs','playlists'].includes(t))lsSet('tl.
  else body=`<div class="pad"><div class="grid" style="margin-top:12px"><div class="card" data-href="#liked"><div class="cv liked-th" style="display:grid;place-items:center">${I('heartf')}</div><div class="cn">Favourites</div><div class="cs">${songs_(liked.size)}</div></div>${playlists.map(p=>{const c=plTracks(p).map(t=>t.album_.cover).find(Boolean);return`<div class="card" data-href="#playlist-${esc(p.id)}"><div class="cv">${coverEl(c,'list')}</div><div class="cn">${esc(p.name)}</div><div class="cs">${songs_(plCount(p))}</div></div>`}).join('')}<div class="card" data-act="newpl"><div class="cv">${I('plus')}</div><div class="cn">New playlist</div></div>${NATIVE&&NATIVE.integ?`<div class="card" data-act="import"><div class="cv">${I('dl')}</div><div class="cn">Import playlist</div><div class="cs">From Spotify or a CSV file</div></div>`:''}</div></div>`;
  setView(`${banner()}<div class="pad" style="padding-top:8px"><h1 style="font-size:32px;margin:8px 0 0">Your collection</h1><p class="note" style="margin:4px 0 0">${L.list.length.toLocaleString()} songs • ${L.albums.size.toLocaleString()} albums • ${[...L.artists.values()].filter(a=>a.albums.length).length.toLocaleString()} artists</p></div><div class="tabs">${tabs.map(t=>`<button class="chip ${t===tab?'on':''}" data-act="libtab" data-t="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>${body}`,'#333');
  const sel=$('#albsort');if(sel){sel.value=lsGet('tl.albsort','recent');sel.onchange=()=>{lsSet('tl.albsort',sel.value);V.library()}}};
-ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);history.replaceState(null,'','#library-'+a.dataset.t);V.library()};
+ACT.libtab=a=>{lsSet('tl.libtab',a.dataset.t);history.replaceState(null,'','#library-'+a.dataset.t);V.library();markNav()};
 // Collection's hover menu: jump straight to a tab, with how many of each you have
 function renderColMenu(){const m=$('#colmenu');if(!m)return;const cur=location.hash.startsWith('#library')?lsGet('tl.libtab','albums'):location.hash==='#liked'?'liked':'';
  const n=x=>x.toLocaleString(),arts=new Set(L.list.map(t=>t.artist)).size,pls=playlists.length,favs=liked.size;
