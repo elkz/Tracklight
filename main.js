@@ -126,6 +126,18 @@ function selfTest() {
   setTimeout(() => { console.log('SELF-TEST FAIL timeout'); app.exit(1); }, 60000);
   win.webContents.once('did-finish-load', () => setTimeout(async () => {
     let ok = false; try { ok = await win.webContents.executeJavaScript("!!document.querySelector('#main') && !!window.tracklight && typeof route === 'function'"); } catch {}
+    // Scan a tiny generated song end to end, so a broken scanner can never ship again (1.7.0 found 0 songs)
+    try {
+      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'tl-selftest-')), sub = path.join(dir, 'Self Test', 'Check');
+      fs.mkdirSync(sub, { recursive: true });
+      const n = 8000, h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + n * 2, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(8000, 24); h.writeUInt32LE(16000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n * 2, 40);
+      fs.writeFileSync(path.join(sub, '01 Tone.wav'), Buffer.concat([h, Buffer.alloc(n * 2)]));
+      approve(dir);
+      const r = await win.webContents.executeJavaScript(`selfTestScan(${JSON.stringify(dir)})`);
+      console.log('SELF-TEST scan', r);
+      if (!/^1\|/.test(r)) { ok = false; errs.push('scan found no songs: ' + r); }
+      roots = roots.filter(x => !samePath(x, dir)); saveRoots(); fs.rmSync(dir, { recursive: true, force: true });
+    } catch (e) { ok = false; errs.push('scan check: ' + e.message); }
     const real = errs.filter(m => !/Failed to load resource|ERR_/.test(m));
     console.log(ok && !real.length ? 'SELF-TEST OK' : 'SELF-TEST FAIL ' + JSON.stringify(real).slice(0, 2000));
     app.exit(ok && !real.length ? 0 : 1);

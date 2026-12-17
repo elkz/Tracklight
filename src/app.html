@@ -585,7 +585,8 @@ async function scan(quiet){if(scanning)return;scanning=true;const sc=$('#scan');
  try{const{entries,imgs}=await collect();const metas=new Array(entries.length);const coverDone=new Set((await db.keys('covers'))||[]);let done=0;
   await pool(entries,6,async(e,i)=>{let f=null;if(!e.abs){try{f=await e.get()}catch{done++;return}}
    const size=e.abs?e.size:f.size,lm=e.abs?e.mtime:f.lastModified;
-   const mk=`${e.path}|${size}|${lm}|2`; // |2: tags re-read once after the tag reader update (1.5.0 lost track numbers, album artist and genre)let m=await db.get('meta',mk);
+   /* |2: tags re-read once after the tag reader update (1.5.0 lost track numbers, album artist and genre) */
+   const mk=`${e.path}|${size}|${lm}|2`;let m=await db.get('meta',mk);
    if(!m&&e.abs){let n={};try{n=await NATIVE.meta(e.abs)||{}}catch{}const fb=fromPath(e.path);
     m={title:n.title||fb.title,artist:n.artist||fb.artist,albumArtist:n.albumArtist||'',album:n.album||fb.album,year:String(n.year||fb.year||'').slice(0,4),track:n.track||fb.track||0,disc:n.disc||1,genre:n.genre||'',duration:n.duration||0,rg:typeof n.rg==='number'?n.rg:null,mtime:lm};
     const ak=albumKeyOf(e.path,m.album);
@@ -636,6 +637,8 @@ async function addRoot(p){if(L.roots.some(r=>r.path.toLowerCase()===p.toLowerCas
  const parts=p.split(/[\\/]/).filter(Boolean);let name=parts.pop()||p;const host=/^[\\/]{2}/.test(p)?parts[0]:(parts[0]||'').replace(':','');
  if(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} (${host||L.roots.length+1})`;let k=2;while(L.roots.some(r=>r.name.toLowerCase()===name.toLowerCase()))name=`${name} ${k++}`;
  L.roots.push({name,path:p});await db.put('handles','nroots',L.roots.map(({name,path,size})=>({name,path,size})));L.mode='native';toast(`Added ${p}`);scan().then(watchFolders);if(location.hash.startsWith('#settings'))V.settings()}
+/* used by --self-test: scan one folder and report what was found */
+window.selfTestScan=async dir=>{L.roots=[{name:'selftest',path:dir}];L.mode='native';await scan(true);return L.list.length+'|'+(L.list[0]?L.list[0].title+'|'+L.list[0].album:'')}
 async function addFolder(){if(NATIVE){const p=await NATIVE.pickFolder();if(p)await addRoot(p);return}
  if(hasFSA){try{const h=await showDirectoryPicker({id:'music',mode:'read'});
    const roots=(await db.get('handles','roots'))||[];for(const r of roots)if(await r.handle.isSameEntry(h))return toast('That folder is already in your library');
