@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.0
+- Fixed: since 1.5.0, newly scanned songs lost their track number, disc number, album artist and genre (the tag reader renamed them). Tracklight re-reads your tags once after updating to put them back
+- Crossfade between songs (Settings → Playback), with gapless playback and an option to play albums straight through
+- Volume levelling: loud songs are turned down to a common loudness, using ReplayGain tags or a one-off measurement Tracklight remembers
+- Synced lyrics in a new Lyrics tab beside the queue: from the song's tags, a .lrc file beside it, or LRCLIB. Lines follow along and you can click one to jump there
+- ListenBrainz scrobbling, alongside or instead of Last.fm (Settings → Accounts)
+- New Lagoon skin, in the style of Music Assistant: a navigation column listing your library, rounded cards, Roboto and a light-blue accent
+
 ## 1.6.0
 - Smoother pause and play: the sound fades out and back in over a split second, instead of cutting and stuttering as the audio device wakes up
 - Tracklight remembers what you were listening to: the song, the queue and where you were, ready to carry on when you open it again
