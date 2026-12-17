@@ -227,12 +227,15 @@ ipcMain.handle('walk', async (_e, root) => {
 ipcMain.handle('meta', async (_e, abs) => {
   if (!isMusicFile(abs)) throw new Error('Not a music file in your folders');
   const m = await mm.parseFile(abs, { duration: false, skipPostHeaders: true });
+  // music-metadata 8+ renamed several fields (trackNumber, discNumber, albumArtist, genres, replayGain…); accept both
   const c = m.common, pic = c.picture && c.picture[0];
+  const num = (...v) => { for (const x of v) { const n = typeof x === 'object' && x ? x.no : x; if (Number.isFinite(+n) && +n > 0) return +n; } return 0; };
+  const rg = c.replayGainTrackGain || c.replaygain_track_gain;
   return {
-    title: c.title || '', artist: c.artist || '', albumArtist: c.albumartist || '', album: c.album || '',
-    year: c.year || '', track: (c.track && c.track.no) || 0, disc: (c.disk && c.disk.no) || 1,
-    genre: (c.genre && c.genre[0]) || '', duration: m.format.duration || 0,
-    rg: c.replaygain_track_gain && typeof c.replaygain_track_gain.dB === 'number' ? c.replaygain_track_gain.dB : null,
+    title: c.title || '', artist: c.artist || '', albumArtist: c.albumArtist || c.albumartist || '', album: c.album || '',
+    year: c.year || '', track: num(c.trackNumber, c.track), disc: num(c.discNumber, c.disk) || 1,
+    genre: (c.genres && c.genres[0]) || (Array.isArray(c.genre) ? c.genre[0] : c.genre) || '', duration: m.format.duration || 0,
+    rg: rg && typeof rg.dB === 'number' ? rg.dB : null,
     picture: pic ? { format: pic.format, data: new Uint8Array(pic.data) } : null
   };
 });

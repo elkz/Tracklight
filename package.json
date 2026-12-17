@@ -1,6 +1,6 @@
 {
   "name": "tracklight",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Local music player with Lidarr",
   "main": "main.js",
   "author": "Tracklight",
@@ -28,7 +28,8 @@
     "bonjour-service": "^1.3.0",
     "castv2-client": "^1.2.0",
     "electron-updater": "^6.8.11",
-    "music-metadata": "^13.6.0"
+    "music-metadata": "^13.6.0",
+    "node-taglib-sharp": "^6.0.3"
   },
   "productName": "Tracklight",
   "build": {
