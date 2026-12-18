@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2
+- Menus and navigation lists (the sidebar, Settings sections, right-click menus, the Collection menu and the speaker list) now always have square corners. The button shape setting only changes buttons
+- The selected Settings section no longer has a coloured stripe down its left edge
+
 ## 1.8.1
 - Lagoon skin: the bottom bar now has a gradient in the colour of the album cover that's playing, like Music Assistant
 
