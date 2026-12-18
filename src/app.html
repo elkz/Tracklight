@@ -25,6 +25,8 @@ input,select{font:inherit;color:var(--ink)}
 .ic{width:24px;height:24px;flex:none;display:block}.ic .s{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter}
 ::-webkit-scrollbar{width:12px;height:12px}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 25%,transparent)}::-webkit-scrollbar-track{background:transparent}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Menus and navigation lists are always square: the button shape setting only shapes buttons */
+#menu,#menu button,.dlm,.dlm a,.setl,#nav a,#picker,.dv{border-radius:0!important;corner-shape:round!important}
 </style>
 </head>
 <body>
@@ -433,7 +435,7 @@ body.v-wrapped #main{background:var(--c)}body.v-wrapped #top{background:transpar
 }
 /* Squircle buttons: real superellipse corners (corner-shape), not just rounded ones.
    Square buttons become true squircles; wide ones get squircle ends. */
-body.sq :is(button,.btn,.chip,input,select,textarea,.setq,#sbox,.panel,#menu,#modal .dlg,#toast,.dlm,.setl,.skin,.banner,.wrapcard){corner-shape:squircle}
+body.sq :is(button,.btn,.chip,input,select,textarea,.setq,#sbox,.panel,#menu,#modal .dlg,#toast,.skin,.banner,.wrapcard){corner-shape:squircle}
 body.sq .btn,body.sq .chip{border-radius:999px}
 body.sq[data-layout=deck] #ctl .r1 button,body.sq[data-layout=deck] #ctl .r1 #pp{border-radius:16px!important}
 #dlg:has(.tagdlg){width:min(1000px,94vw);max-height:90vh;overflow:auto}
@@ -466,7 +468,7 @@ body.sq[data-layout=deck] #ctl .r1 button,body.sq[data-layout=deck] #ctl .r1 #pp
 .setwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;padding:16px 24px 40px;max-width:1060px;align-items:start}
 .setnav{position:sticky;top:12px;display:flex;flex-direction:column;gap:2px}
 .setl{display:flex;align-items:center;gap:12px;padding:10px 12px;color:var(--mut);font-weight:700;font-size:14px;text-align:left;border-radius:var(--rb)}.setl .ic{width:18px;height:18px}
-.setl:hover{color:var(--ink);background:var(--raise)}.setl.on{color:var(--ink);background:var(--raise);box-shadow:inset 3px 0 0 var(--acc)}
+.setl:hover{color:var(--ink);background:var(--raise)}.setl.on{color:var(--ink);background:var(--raise)}
 .setbody .panel{margin:0 0 16px;max-width:none}.setbody .panel[hidden],.sset[hidden]{display:none}
 .subh{margin:18px 0 4px;font-size:15px}
 @media (max-width:860px){.setwrap{grid-template-columns:1fr;gap:12px}.setnav{position:static;flex-direction:row;overflow-x:auto}.setl{flex:none}}
