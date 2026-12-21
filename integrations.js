@@ -285,7 +285,9 @@ setInterval(() => lfFlush().catch(() => {}), 10 * 60 * 1000);
    Sign in with your user token (listenbrainz.org/settings). Listens wait in a queue when ListenBrainz can't be reached. */
 const LB_API = env('TL_LB_API') || 'https://api.listenbrainz.org';
 async function lbCall(path, token, body) {
-  const r = await net.fetch(LB_API + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Token ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await net.fetch(LB_API + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Token ' + token, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) }); }
+  catch (e) { throw new Error(/abort|timeout/i.test(e.name + e.message) ? 'ListenBrainz did not answer. Try again in a minute' : 'Could not reach ListenBrainz. Check your internet connection'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || `ListenBrainz replied ${r.status}`); e.status = r.status; throw e; }
   return j;

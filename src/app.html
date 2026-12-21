@@ -1288,7 +1288,12 @@ async function wireAccounts(){if(!$('#spf'))return;
  $('#lfout').onclick=async()=>lfRender(await NATIVE.integ.lfLogout());
  const lbRender=st=>{$('#lbst').textContent=st.connected?`Sending listens as ${st.user}${st.queued?` • ${st.queued} waiting to send`:''}.`:'Not connected.';$('#lbtok').hidden=st.connected;$('#lbgo').hidden=st.connected;$('#lbout').hidden=!st.connected;$('#lbhelp').hidden=st.connected;S.lbOn=!!st.connected;saveS()};
  lbRender(await NATIVE.integ.lbStatus());
- $('#lbf').onsubmit=async e=>{e.preventDefault();$('#lbst').textContent='Checking your token…';try{lbRender(await NATIVE.integ.lbLogin($('#lbk').value));$('#lbk').value='';toast('ListenBrainz connected')}catch(err){$('#lbst').textContent=ipcMsg(err)}};
+ $('#lbf').onsubmit=async e=>{e.preventDefault();const go=$('#lbgo'),k=$('#lbk');if(go.disabled)return;
+  const fail=m=>{$('#lbst').textContent=m;toast(m,true);k.focus()};
+  if(!k.value.trim())return fail('Paste your ListenBrainz user token in the box first. It is at listenbrainz.org/settings');
+  go.disabled=true;go.textContent='Connecting…';$('#lbst').textContent='Checking your token…';
+  try{lbRender(await NATIVE.integ.lbLogin(k.value));k.value='';toast('ListenBrainz connected')}catch(err){fail(ipcMsg(err))}
+  go.disabled=false;go.textContent='Connect ListenBrainz'};
  $('#lbout').onclick=async()=>lbRender(await NATIVE.integ.lbLogout())}
 
 /* ---------- Tag editor (MusicBee-style) ----------

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.8.3
+- Fixed: Connect ListenBrainz could look like it did nothing. It now shows a clear message if the token is missing or wrong, shows that it is connecting, and gives up with an explanation after 15 seconds if ListenBrainz doesn't answer
+
 ## 1.8.2
 - Menus and navigation lists (the sidebar, Settings sections, right-click menus, the Collection menu and the speaker list) now always have square corners. The button shape setting only changes buttons
 - The selected Settings section no longer has a coloured stripe down its left edge
